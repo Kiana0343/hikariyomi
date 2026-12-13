@@ -3,7 +3,7 @@
 //   - 地図をタップしたら、その場所を「地点」として store に書き込む
 //   - store の地点・背景地図が変わったら、ピンと背景地図を更新する
 //   - 地図のタップ以外（検索・お気に入り・現在地・共有URL）で地点が変わったら、その場所へ地図を動かす
-//   - 表示モード（appearance）が変わったら、背景地図の明るさ・色を変える
+//   - 地図の見た目（mapAppearance：ダークで「地図も暗くする」のとき dark）が変わったら、背景地図の明るさ・色を変える
 
 import { buildStyle, setBasemap, setBasemapAppearance } from './basemaps.js';
 import { BasemapControl, LocateControl, ThemeControl } from './controls.js';
@@ -32,7 +32,7 @@ export async function createMapView({ container, config, store, toast, coveredHe
   const zoom = initialZoom ?? (start ? config.geocode.flyToZoom : config.defaultView.zoom);
   const map = new ml.Map({
     container,
-    style: buildStyle(config, store.get().basemap, store.get().appearance),
+    style: buildStyle(config, store.get().basemap, store.get().mapAppearance),
     center: [lon, lat],
     zoom,
     maxZoom: 18,
@@ -82,8 +82,8 @@ export async function createMapView({ container, config, store, toast, coveredHe
     if (changed(state, prev, 'basemap') && prev) {
       setBasemap(map, config, state.basemap);
     }
-    if (changed(state, prev, 'appearance') && prev) {
-      setBasemapAppearance(map, config, state.appearance);
+    if (changed(state, prev, 'mapAppearance') && prev) {
+      setBasemapAppearance(map, config, state.mapAppearance);
     }
   };
   store.subscribe(apply);

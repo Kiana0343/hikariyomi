@@ -17,7 +17,7 @@
   --moon-dark: #2A3142;
   --moon-lit: #F1E4C3;
 }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 :root[data-tone="dark"] {
   --band-night: #0E1219;
   --band-astro: #1B2233;
@@ -93,7 +93,7 @@
 .moon-dark { fill: var(--moon-dark); }
 .moon-lit { fill: var(--moon-lit); }
 .moon-edge { fill: none; stroke: rgba(127, 127, 127, 0.55); stroke-width: 1; }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 [data-tone="dark"] .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 
 /* ===== 光の色帯（js/ui/light-band.js） ===== */
@@ -117,7 +117,7 @@
 .lb-now-halo { stroke: var(--surface); stroke-width: 4; stroke-linecap: round; }
 .lb-now { stroke: var(--c-red); stroke-width: 2; stroke-linecap: round; }
 .lb-now-dot { fill: var(--c-red); stroke: var(--surface); stroke-width: 1.2; }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 [data-tone="dark"] .lb-seg-label.k-golden,
 [data-tone="dark"] .lb-seg-label.k-day { fill: #FFFFFF; }
 [data-tone="dark"] .lb-marker { stroke: var(--surface); }
@@ -144,7 +144,7 @@
   --cd-mid: #6E7584;
   --cd-low: #444B58;
 }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 :root[data-tone="dark"] {
   --wx-cloud: #A9AFBA;
   --wx-cloud-back: #7C8392;

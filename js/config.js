@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.6.0',
+  version: '0.6.1',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -68,7 +68,7 @@ export const CONFIG = {
       'moon-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#44628C' },
       'sun-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#B07614' },
     },
-    // 表示モードごとに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
+    // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
       dark: {
         'sky-ring': { color: '#EDE8DE', opacity: 0.4 },
@@ -81,8 +81,6 @@ export const CONFIG = {
         'moon-hour': { color: '#1C2230', stroke: '#A9C0E0' },
         'sun-hour': { color: '#1C2230', stroke: '#F0B24E' },
       },
-      // ナイトは赤いフィルターで赤一色になるので、明るさの差で見分けられる色にしておく（ダークと同じ）
-      night: 'dark',
     },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
     belowOpacity: 0.55, // 地平線の下にあるときの濃さ
@@ -145,24 +143,21 @@ export const CONFIG = {
       { id: 'auto', label: '自動（端末に合わせる）' },
       { id: 'light', label: 'ライト' },
       { id: 'dark', label: 'ダーク' },
-      { id: 'night', label: 'ナイト（赤）', note: '暗い場所で目を慣らしたまま使うための赤一色の画面' },
     ],
+    // ダークのとき、背景地図も暗くするか（表示モードのメニューで切り替え、端末に保存）。最初は暗くする
+    darkMapDefault: true,
     // ブラウザの上下の帯の色（<meta name="theme-color">）
-    metaColor: { light: '#F3EEE4', dark: '#12161F', night: '#000000' },
+    metaColor: { light: '#F3EEE4', dark: '#12161F' },
   },
 
   // 背景地図の色の調整（MapLibre の raster の見た目。0〜1）。地図に描く太陽・月の線には効きません
+  //   dark は「ダークで、地図も暗くする」を選んでいるときに使う
   //   invert: true … 白黒を反転して暗い地図にする（道路や文字の多い地図向け）。色合いは hueRotate で戻す
   mapTheme: {
     light: { brightnessMin: 0, brightnessMax: 1, saturation: 0, contrast: 0, hueRotate: 0 },
     dark: {
       default: { brightnessMin: 0.92, brightnessMax: 0.12, saturation: -0.35, contrast: 0.05, hueRotate: 180 }, // 地図：反転
       photo: { brightnessMin: 0, brightnessMax: 0.62, saturation: -0.2, contrast: 0, hueRotate: 0 }, // 航空写真：暗くするだけ
-    },
-    // ナイトは画面全体に赤いフィルター（css/theme.css の .night-veil）を重ねるので、地図はダークより少し暗くするだけ
-    night: {
-      default: { brightnessMin: 0.7, brightnessMax: 0.06, saturation: -1, contrast: 0.1, hueRotate: 0 },
-      photo: { brightnessMin: 0, brightnessMax: 0.45, saturation: -1, contrast: 0, hueRotate: 0 },
     },
   },
 
@@ -198,7 +193,7 @@ export const CONFIG = {
     amber: '#E2A13B',   // ゴールデン：太陽・強調
     amberText: '#9A6212', // ゴールデンを文字に使うときの濃い色（明るい背景で読める濃さ）
     dusk: '#5B7BA6',    // ブルーアワー：月・薄明
-    red: '#C0473A',     // ナイトレッド：赤いナイトモード
+    red: '#C0473A',     // 赤：表示中の時刻の印・北の印など
   },
 
   // 背景地図。order の順にメニューへ並びます。

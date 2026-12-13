@@ -1,7 +1,7 @@
 // 起動の流れ：
 //   1. 設定（config.js）の色を CSS 変数に書き出す
 //   2. 状態の入れ物（store）を作る。共有 URL の項目 → 端末に保存した内容 → 既定値 の順に使う
-//      表示モード（ライト・ダーク・ナイト）をすぐに反映し、変わった内容は端末に保存する
+//      表示モード（ライト・ダーク）をすぐに反映し、変わった内容は端末に保存する
 //   3. 下からのシート・時刻バー・検索欄を準備し、パネルを登録する
 //   4. 天文計算のライブラリを読み込み始める（終わったらパネルとスライダーの色帯を描き直す）
 //   5. 地図を準備し、パネルが線を描く窓口（overlays）をつなぐ
@@ -46,7 +46,9 @@ const store = createStore({
   followNow: !shared.datetime, // true の間は datetime を今の時刻に合わせて進める。時刻バーで日時を選ぶと false、「今」で true に戻る
   basemap: [shared.basemap, saved.settings.basemap, CONFIG.defaultBasemap].find((id) => isBasemap(CONFIG, id)) ?? CONFIG.basemaps[0].id,
   theme: isTheme(saved.settings.theme) ? saved.settings.theme : CONFIG.theme.default, // 選んだ表示モード（auto など）
-  appearance: 'light', // 実際の見た目（light / dark / night）。js/ui/theme.js が決める
+  darkMap: typeof saved.settings.darkMap === 'boolean' ? saved.settings.darkMap : CONFIG.theme.darkMapDefault, // ダークのとき地図も暗くするか
+  appearance: 'light', // 実際の見た目（light / dark）。js/ui/theme.js が決める
+  mapAppearance: 'light', // 地図の見た目（dark はダークで地図も暗くするとき）。js/ui/theme.js が決める
   favorites: saved.favorites, // お気に入り地点 [{ id, name, memo, lat, lon }]
 });
 
@@ -56,8 +58,8 @@ createTheme({ store, config: CONFIG });
 // 変わった内容を端末に保存する
 store.subscribe((state, prev) => {
   if (state.favorites !== prev.favorites) storage.save({ favorites: state.favorites });
-  if (state.theme !== prev.theme || state.basemap !== prev.basemap) {
-    storage.save({ settings: { ...storage.load().settings, theme: state.theme, basemap: state.basemap } });
+  if (state.theme !== prev.theme || state.basemap !== prev.basemap || state.darkMap !== prev.darkMap) {
+    storage.save({ settings: { ...storage.load().settings, theme: state.theme, basemap: state.basemap, darkMap: state.darkMap } });
   }
   if (state.location !== prev.location && state.location) {
     const { lat, lon, name } = state.location;
@@ -120,7 +122,7 @@ createMapView({
 })
   .then(({ map, ml }) => {
     mapRef = map;
-    overlays.setAppearance(store.get().appearance);
+    overlays.setAppearance(store.get().mapAppearance);
     overlays.attach(map, ml);
   })
   .catch((err) => {
@@ -128,9 +130,9 @@ createMapView({
     toast('地図を読み込めませんでした。通信状態を確認して、ページを開き直してください', 8000);
   });
 
-// 地図の線の色を表示モードに合わせる
+// 地図の線の色を、地図の暗さに合わせる
 store.subscribe((state, prev) => {
-  if (state.appearance !== prev.appearance) overlays.setAppearance(state.appearance);
+  if (state.mapAppearance !== prev.mapAppearance) overlays.setAppearance(state.mapAppearance);
 });
 
 // 6. 今の時刻に合わせる：1分ごと、またホーム画面のアプリに戻ってきたとき

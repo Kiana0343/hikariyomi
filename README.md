@@ -16,7 +16,7 @@ hikariyomi/
 ├─ CHANGELOG.md            変更履歴とバージョン番号
 ├─ PUBLISHING.md           GitHub Pages で公開・更新する手順
 ├─ css/
-│  ├─ theme.css            色・文字の役割（ライト／ダーク）と、赤いナイトモードのフィルター
+│  ├─ theme.css            色・文字の役割（ライト／ダーク）
 │  ├─ layout.css           地図とシートの配置（スマホは下から、PCは右側）
 │  ├─ components.css       ボタン・パネルの枠・出典・地図のボタン、パネル共通の並べ方
 │  ├─ figures.css          図の色（光の区分の帯・光の色帯・コンパス・高度のグラフ・月の形）
@@ -48,12 +48,12 @@ hikariyomi/
 │  ├─ map/                 地図まわり
 │  │  ├─ map-view.js       MapLibre の準備、タップで地点選択、ピンの表示、検索・お気に入り・現在地で選んだ場所へ移動
 │  │  ├─ basemaps.js       背景地図（地理院 標準・淡色・航空写真、OSM）の切り替えと、表示モードに合わせた暗さ
-│  │  ├─ controls.js       地図右上のボタン（背景地図・現在地・表示モード）
+│  │  ├─ controls.js       地図右上のボタン（背景地図・現在地・表示モードと「地図も暗くする」）
 │  │  └─ overlays.js       パネルが地図に線や点を描くための窓口（ctx.overlays）
 │  ├─ ui/                  共通の画面部品
 │  │  ├─ bottom-sheet.js   下から引き出すシート（3段階）
 │  │  ├─ search-box.js     画面上の検索欄：地名・住所・座標で探す、お気に入りの一覧と削除
-│  │  ├─ theme.js          表示モード（自動・ライト・ダーク・ナイト）を画面に反映
+│  │  ├─ theme.js          表示モード（自動・ライト・ダーク）と「地図も暗くする」を画面に反映
 │  │  ├─ time-control.js   時刻バー：日付の ‹ ›・カレンダー、時刻、タイムスライダー（溝に光の色帯）、「今」ボタン
 │  │  ├─ attribution.js    出典・ライセンスの一覧、検証ページへのリンク
 │  │  ├─ toast.js          短いお知らせ
@@ -118,18 +118,18 @@ hikariyomi/
 
 ## 表示モード
 
-地図の右上の ◐ ボタンで選びます。選んだモードは端末に保存され、次に開いたときもそのままです。
+地図の右上の ◐ ボタンで選びます。選んだ内容は端末に保存され、次に開いたときもそのままです。
 
 | モード | 見た目 |
 | --- | --- |
 | 自動 | iPhone の設定（ライト／ダーク）に合わせる。最初はこれ |
 | ライト | 明るい画面 |
-| ダーク | 暗い画面。背景地図は白黒を反転して暗く、航空写真は暗くするだけ。太陽・月の線は暗い地図で見える色に変える |
-| ナイト（赤） | 暗い画面の上に、画面全体を赤一色にするフィルターを重ねる。地図・航空写真・図もすべて赤と黒だけになり、暗い場所で目が慣れた状態を崩しにくい |
+| ダーク | 暗い画面。メニューの「ダークのとき地図も暗くする」で、背景地図も暗くするかを選べる（最初は暗くする） |
 
-- 色の切り替えは `<html>` の印で行います：`data-tone="dark"`（ダークとナイト）、`data-theme="night"`（ナイトだけ）。新しい CSS でダーク用の色を足すときは `[data-tone="dark"] .名前 { … }` と書きます
-- ナイトの赤の明るさは `css/theme.css` の `--night-red`、背景地図の暗さは `config.js` の `mapTheme`、地図の線の色は `mapOverlay.themeStyles`
-- iPhone の画面いちばん上の時計・電池の表示はサイトから色を変えられないため、ナイトでも白のままです
+- 地図も暗くするとき：道路や文字の多い地図は白黒を反転して暗く、航空写真は暗くするだけ。太陽・月の線と札は、暗い地図で見える色に変える
+- 色の切り替えは `<html>` の印で行います：`data-tone="dark"`（画面が暗い）、`data-map="dark"`（地図も暗い）。新しい CSS でダーク用の色を足すときは `[data-tone="dark"] .名前 { … }`、地図の上に出すものは `[data-map="dark"] .名前 { … }` と書きます
+- 背景地図の暗さは `config.js` の `mapTheme.dark`、地図の線の色は `mapOverlay.themeStyles.dark`、最初に地図も暗くするかは `theme.darkMapDefault`
+- 赤いナイトモードは 0.6.0 で入れ、0.6.1 でいったん外しました。天体観測向けの版を作るときに、入れ直すかを改めて決めます
 
 ## 地名検索・お気に入り・共有
 
@@ -160,7 +160,7 @@ panel.js の決まりごとは `js/core/panel-registry.js` の先頭に書いて
 - 地図の軌道の円の大きさ → `mapOverlay.skyRadius`、1時間ごとの点に数字を付ける間隔 → `mapOverlay.hourLabelEvery`
 - 天気のモデルの優先順 → `weather.models`（左ほど優先）、取る項目 → `weather.hourly`、取り直すまでの分数 → `weather.cacheMin`、値の日数 → `weather.forecastDays`、注意書きと気象庁へのリンク → `weather.notice`・`weather.officialLinks`、高度補正・格子の選び方 → `weather.elevation`・`weather.cellSelection`
 - 視程・風・露点の注意の目安 → `weather.visibility`・`weather.wind`・`weather.dewSpreadWarnC`
-- 最初の表示モード → `theme.default`、ダーク・ナイトの背景地図の暗さ → `mapTheme`、地図の線の色 → `mapOverlay.themeStyles`
+- 最初の表示モード → `theme.default`、ダークで最初から地図も暗くするか → `theme.darkMapDefault`、暗くした背景地図の明るさ → `mapTheme.dark`、そのときの地図の線の色 → `mapOverlay.themeStyles.dark`
 - 地名検索の提供元・待ち時間・候補の数 → `geocode`
 - 共有 URL の項目名 → `urlParams`、保存の key・お気に入りの上限 → `storage`
 

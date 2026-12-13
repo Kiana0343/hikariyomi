@@ -17,8 +17,8 @@
 }
 .ov-label--sun { background: #FFF6E2; color: #6E4508; border: 1px solid #E2A13B; }
 .ov-label--moon { background: #EEF2F8; color: #2C4466; border: 1px solid #5B7BA6; }
-[data-tone="dark"] .ov-label--sun { background: #2A2416; color: #F0C47A; border-color: #B07614; }
-[data-tone="dark"] .ov-label--moon { background: #1C2433; color: #B9CBE6; border-color: #5B7BA6; }
+[data-map="dark"] .ov-label--sun { background: #2A2416; color: #F0C47A; border-color: #B07614; }
+[data-map="dark"] .ov-label--moon { background: #1C2433; color: #B9CBE6; border-color: #5B7BA6; }
 
 /* 1時間ごとの数字（点の右上に小さく） */
 .ov-hour {
@@ -33,9 +33,9 @@
 .ov-hour > * { display: inline-block; }
 .ov-hour--sun { color: #8A5A0E; }
 .ov-hour--moon { color: #2C4466; }
-[data-tone="dark"] .ov-hour { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
-[data-tone="dark"] .ov-hour--sun { color: #F0C47A; }
-[data-tone="dark"] .ov-hour--moon { color: #B9CBE6; }
+[data-map="dark"] .ov-hour { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
+[data-map="dark"] .ov-hour--sun { color: #F0C47A; }
+[data-map="dark"] .ov-hour--moon { color: #B9CBE6; }
 /* 点と重ならないよう、少し右上へずらす（MapLibre が位置を transform で決めるので、中身の余白でずらす） */
 .ov-hour { padding: 0 0 14px 14px; }
 
@@ -58,7 +58,7 @@
 .map-key__line.is-sun-thin { border-color: #E2A13B; }
 .map-key__line.is-moon-now { border-top-width: 4px; border-color: #44628C; }
 .map-key__line.is-moon-thin { border-color: #5B7BA6; }
-/* ダーク・ナイトの地図の線の色（js/config.js の mapOverlay.themeStyles と同じ色） */
-[data-tone="dark"] .map-key__line.is-sun-now { border-color: #F0B24E; }
-[data-tone="dark"] .map-key__line.is-moon-now { border-color: #A9C0E0; }
-[data-tone="dark"] .map-key__line.is-moon-thin { border-color: #8FA9CF; }
+/* 地図を暗くしているときの線の色（js/config.js の mapOverlay.themeStyles と同じ色） */
+[data-map="dark"] .map-key__line.is-sun-now { border-color: #F0B24E; }
+[data-map="dark"] .map-key__line.is-moon-now { border-color: #A9C0E0; }
+[data-map="dark"] .map-key__line.is-moon-thin { border-color: #8FA9CF; }

@@ -24,7 +24,7 @@
   border-color: var(--c-ink);
   color: var(--c-paper);
 }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 [data-tone="dark"] .btn--primary { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-ink); }
 .btn svg { flex: none; }
 
@@ -209,7 +209,7 @@
   border: 1px solid var(--line);
 }
 .now__phase[data-phase="golden"] { background: var(--band-golden); border-color: transparent; color: var(--c-ink); }
-/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
 [data-tone="dark"] .now__phase[data-phase="golden"] { color: #fff; }
 .now__phase[data-phase="blue"] { background: var(--band-blue); border-color: transparent; color: #fff; }
 .now__phase[data-phase="nautical"],
@@ -225,3 +225,14 @@
 /* 小見出しと注記 */
 .sub { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--text-sub); }
 .note { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-sub); }
+
+/* 表示モードのメニューの「ダークのとき地図も暗くする」 */
+.map-menu .map-menu__check {
+  margin-top: 4px;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
