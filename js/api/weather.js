@@ -22,6 +22,7 @@
 //     → Promise<{ points: [{ ...points[i], times, values, sources, used, grid }], fetchedAt, url }>
 //     … 朝焼け・夕焼けの「光の通り道」（日の出・日の入りの方角に 100km・250km 進んだ地点など）の雲。
 //       何地点でも1回の通信で頼む（Open-Meteo は緯度・経度をカンマで並べると、地点ごとの返事を配列で返す）。
+//       まとめて頼んで断られたときは、1地点ずつ頼み直す。
 //       項目とモデルは config.glow.pathHourly・pathModels
 //
 // 複数のモデルを頼むと、返事の項目名の後ろにモデル名が付きます（例：temperature_2m_jma_seamless）。
@@ -106,7 +107,8 @@ export function pathCloudUrl(points, config) {
     longitude: points.map((p) => p.lon.toFixed(d)).join(','),
     hourly: g.pathHourly.join(','),
     models: g.pathModels.join(','),
-    elevation: w.elevation,
+    // 複数地点のときは、高さも地点の数だけカンマで並べる（数が合わないと Open-Meteo がエラーを返す）
+    elevation: points.map(() => w.elevation).join(','),
     cell_selection: w.cellSelection,
     timezone: config.timeZone,
     timeformat: 'unixtime',
@@ -118,13 +120,28 @@ export function pathCloudUrl(points, config) {
 
 export async function fetchPathClouds(points, config, { force = false } = {}) {
   if (!points?.length) throw new Error('地点がありません');
-  const url = pathCloudUrl(points, config);
-  if (force) forget(url);
-  const body = await getJson(url, { cacheMin: config.weather.cacheMin, timeoutSec: config.weather.timeoutSec });
-  // 1地点だけのときは配列でなく1つの返事になる
-  const list = Array.isArray(body) ? body : [body];
-  if (list.length !== points.length) throw new Error('光の通り道の雲：返事の地点の数が合いません');
   const opts = { models: config.glow.pathModels, names: config.glow.pathHourly };
+  const ask = async (pts) => {
+    const url = pathCloudUrl(pts, config);
+    if (force) forget(url);
+    const body = await getJson(url, { cacheMin: config.weather.cacheMin, timeoutSec: config.weather.timeoutSec });
+    // 1地点だけのときは配列でなく1つの返事になる
+    const list = Array.isArray(body) ? body : [body];
+    if (list.length !== pts.length) throw new Error('光の通り道の雲：返事の地点の数が合いません');
+    return { list, url };
+  };
+  let list;
+  let url;
+  try {
+    ({ list, url } = await ask(points));
+  } catch (err) {
+    // まとめて頼めなかったとき（問い合わせの形を受け付けてもらえない等）は、1地点ずつ頼み直す
+    if (points.length === 1 || !(err?.status >= 400 && err.status < 500 && err.status !== 429)) throw err;
+    console.warn('[weather] 光の通り道の雲をまとめて取れなかったので、1地点ずつ取り直します', err);
+    const parts = await Promise.all(points.map((p) => ask([p])));
+    list = parts.map((x) => x.list[0]);
+    url = parts[0].url;
+  }
   return {
     points: points.map((p, i) => ({ ...p, ...normalize(list[i], config, opts) })),
     url,
