@@ -70,7 +70,8 @@ export default {
         <p class="note gl-path"></p>
         <p class="note">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
-          （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）
+          （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）・
+          空気の濁り：Contains modified <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> Information ${new Date().getFullYear()}
         </p>
       </div>`;
 
@@ -82,6 +83,12 @@ export default {
     this.site = createLoader({
       fetch: (loc, opts) => ctx.api.weather.hourly(loc, opts),
       maxAgeMin: config.weather.cacheMin,
+      onChange: rerender,
+    });
+    // 大気質（空気の濁り。取れなくても朝焼け・夕焼けは出す）
+    this.air = createLoader({
+      fetch: (loc, opts) => ctx.api.air.hourly(loc, opts),
+      maxAgeMin: config.air.cacheMin,
       onChange: rerender,
     });
     // 光の通り道の雲
@@ -127,6 +134,7 @@ export default {
     const pathKey = points.length ? points.map((p) => `${p.lat},${p.lon}`).join(';') : null;
     const path = this.path.ensure(pathKey, points);
     const pathPoints = path.data?.points ?? null;
+    const airData = this.air.ensure(siteKey, state.location).data;
 
     // 取得の状態
     const status = $('.gl-status');
@@ -151,7 +159,7 @@ export default {
       const body = sec.querySelector('.gl-event__body');
       if (at) head.dataset.time = String(at.time.getTime());
       else delete head.dataset.time;
-      const res = at ? calc.glow.glowForEvent(site.data, pathPoints, ev.key, at.time, config) : null;
+      const res = at ? calc.glow.glowForEvent(site.data, pathPoints, ev.key, at.time, config, airData) : null;
       sec.querySelector('.gl-event__time').textContent = at
         ? `${ev.timeLabel} ${formatTime(at.time, tz)}${res ? `（${zonedParts(res.hourTime, tz).hour}時の計算値）` : ''}`
         : `${ev.timeLabel}なし`;
@@ -187,7 +195,7 @@ export default {
         .join('');
     }
 
-    this.renderOutlook(state, ctx, site.data, pathPoints, pathKey);
+    this.renderOutlook(state, ctx, site.data, pathPoints, pathKey, airData);
 
     // 光の通り道の説明
     const pathEl = $('.gl-path');
@@ -204,14 +212,14 @@ export default {
   },
 
   // ===== この先の朝焼け・夕焼け =====
-  renderOutlook(state, ctx, siteData, pathPoints, pathKey) {
+  renderOutlook(state, ctx, siteData, pathPoints, pathKey, airData) {
     const { config, calc } = ctx;
     const tz = config.timeZone;
     const { lat, lon } = state.location;
     const selected = dayRange(state.datetime, tz).start.getTime();
     const today = dayRange(new Date(), tz).start;
     const cov = calc.weather.coverage(siteData);
-    const key = `${lat},${lon},${siteData.fetchedAt?.getTime()},${pathKey},${Boolean(pathPoints)},${today.getTime()},${selected}`;
+    const key = `${lat},${lon},${siteData.fetchedAt?.getTime()},${pathKey},${Boolean(pathPoints)},${airData?.fetchedAt?.getTime() ?? 0},${today.getTime()},${selected}`;
     if (this.cache.outlookKey === key) return;
     this.cache.outlookKey = key;
 
@@ -226,7 +234,7 @@ export default {
       const cells = {};
       for (const ev of EVENTS) {
         const at = sun[ev.key];
-        cells[ev.key] = at ? { time: at.time, res: calc.glow.glowForEvent(siteData, pathPoints, ev.key, at.time, config) } : null;
+        cells[ev.key] = at ? { time: at.time, res: calc.glow.glowForEvent(siteData, pathPoints, ev.key, at.time, config, airData) } : null;
       }
       days.push({ start: t, cells });
     }
