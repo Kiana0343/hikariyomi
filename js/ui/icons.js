@@ -1,0 +1,31 @@
+// 自作の SVG アイコン集（線画・24×24 の枠）。
+// icon('locate', 20) のように呼ぶと、<svg>…</svg> の文字列が返ります。色は周りの文字色（currentColor）に合わせます。
+
+const PATHS = {
+  // 現在地：照準
+  locate: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  // 背景地図：重なった紙
+  layers: '<path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16 9 4.5 9-4.5"/>',
+  // 地点：ピン
+  pin: '<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  // 外部リンク
+  external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  // コピー
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5v-1a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1"/>',
+  // 完了
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  // 太陽：地平線と半円（ロゴと同じ考え方）
+  sun: '<path d="M7 16a5 5 0 0 1 10 0"/><path d="M3 16h18M12 5v2.5M5.6 8.6l1.7 1.7M18.4 8.6l-1.7 1.7M8 19.5h8"/>',
+  // 月：三日月
+  moon: '<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/>',
+};
+
+export function icon(name, size = 20) {
+  const body = PATHS[name] ?? PATHS.pin;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+// 地図に置くピン（色付き）
+export function pinSvg(fill, stroke) {
+  return `<svg class="pin" viewBox="0 0 32 40" aria-hidden="true"><path d="M16 39s-12-11.2-12-21A12 12 0 0 1 28 18c0 9.8-12 21-12 21z" fill="${fill}" stroke="${stroke}" stroke-width="2"/><circle cx="16" cy="17.5" r="4.5" fill="${stroke}"/></svg>`;
+}

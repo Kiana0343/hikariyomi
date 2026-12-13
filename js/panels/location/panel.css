@@ -1,0 +1,29 @@
+/* 地点パネルの見た目 */
+
+.loc__source {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.loc__coords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 12px;
+}
+.loc__coords div { display: flex; align-items: baseline; gap: 8px; }
+.loc__coords dt { font-size: 13px; color: var(--text-sub); }
+.loc__coords dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.loc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.loc__actions .btn { flex: 1 1 auto; }

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ヒカリヨミ</title>
+  <meta name="description" content="撮影地の光を読む：太陽・月・天気・地形を地図でまとめて確認する写真家向けサイト">
+
+  <!-- ホーム画面に追加したとき（PWA）の設定 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1C2230">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ヒカリヨミ">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- 地図（画面いっぱい） -->
+    <div class="map" id="map" aria-label="地図"></div>
+
+    <!-- 左上：サイト名 -->
+    <div class="brand" aria-hidden="false">
+      <img class="brand__logo" src="assets/logo/logo.svg" alt="" width="28" height="28">
+      <span class="brand__name">ヒカリヨミ</span>
+    </div>
+
+    <!-- 情報のシート（スマホは下から引き出す。PCは右側に固定） -->
+    <section class="sheet" id="sheet" aria-label="地点の情報">
+      <button class="sheet__grip" id="sheet-grip" type="button" aria-label="シートの高さを切り替える" aria-expanded="false">
+        <span class="sheet__handle" aria-hidden="true"></span>
+      </button>
+      <div class="sheet__body" id="sheet-body">
+        <div class="panels" id="panels"></div>
+        <footer class="credits" id="credits"></footer>
+      </div>
+    </section>
+
+    <!-- 短いお知らせ（現在地が取れないときなど） -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <noscript><p class="noscript">このサイトは JavaScript を使います。ブラウザの設定で有効にしてください。</p></noscript>
+  </div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+// 画面に出すパネルの一覧です。
+// 新しいパネルを足すときは：
+//   1. js/panels/<名前>/panel.js（必要なら panel.css も）を作る
+//   2. 下に import を1行、PANELS に1つ足す
+// 並び順は各パネルの order で決まります（ここの順番ではありません）。
+
+import location from './location/panel.js';
+
+export const PANELS = [location];

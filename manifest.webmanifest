@@ -1,0 +1,16 @@
+{
+  "name": "ヒカリヨミ",
+  "short_name": "ヒカリヨミ",
+  "description": "撮影地の光を読む：太陽・月・天気・地形を地図でまとめて確認する写真家向けサイト",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1C2230",
+  "theme_color": "#1C2230",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

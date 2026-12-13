@@ -1,0 +1,63 @@
+/* 色と文字の決まりごと。
+   色の元の値（--c-ink など）は js/config.js の palette から起動時に書き込まれます。
+   ここでは「背景」「文字」などの役割ごとに、どの色を使うかだけを決めます。 */
+
+:root {
+  /* 役割ごとの色：明るい画面 */
+  --bg: var(--c-paper);
+  --surface: #FFFFFF;
+  --surface-2: var(--c-paper);
+  --text: var(--c-ink);
+  --text-sub: #5E6470;
+  --line: #DDD6C8;
+  --accent: var(--c-amber);
+  --accent-text: var(--c-amberText);
+  --focus: var(--c-dusk);
+
+  /* 文字：日本語の読みやすさを優先して端末のフォントを使う（iPhoneはヒラギノ） */
+  --font: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* 大きさ・角の丸み */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --tap: 44px; /* 指で押しやすい最小の大きさ */
+
+  color-scheme: light dark;
+}
+
+/* 端末がダークモードのとき */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161F;
+    --surface: var(--c-ink);
+    --surface-2: #232A3A;
+    --text: #EDE8DE;
+    --text-sub: #A3A9B5;
+    --line: #313949;
+    --accent: var(--c-amber);
+    --accent-text: var(--c-amber);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a { color: var(--accent-text); }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

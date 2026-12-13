@@ -1,0 +1,143 @@
+/* 共通の部品：ボタン・パネルの枠・出典・お知らせ・地図のボタン */
+
+/* ===== ボタン ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:active { transform: translateY(1px); }
+.btn--primary {
+  background: var(--c-ink);
+  border-color: var(--c-ink);
+  color: var(--c-paper);
+}
+@media (prefers-color-scheme: dark) {
+  .btn--primary { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-ink); }
+}
+.btn svg { flex: none; }
+
+/* ===== パネル ===== */
+.panel { padding: 4px 0 20px; }
+.panel + .panel { border-top: 1px solid var(--line); padding-top: 16px; }
+.panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.04em;
+}
+.panel__title svg { color: var(--accent-text); }
+.panel__empty {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: 15px;
+}
+
+/* ===== 出典・ライセンス ===== */
+.credits {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.credits h2 { margin: 0 0 6px; font-size: 13px; }
+.credits ul { margin: 0; padding: 0; list-style: none; }
+.credits li { margin: 2px 0; }
+.credits a { color: inherit; }
+.credits__version { margin: 10px 0 0; }
+
+/* ===== お知らせ ===== */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 64px);
+  z-index: 10;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--c-ink);
+  color: var(--c-paper);
+  font-size: 14px;
+  transform: translate(-50%, -8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===== 地図のボタン（右上） ===== */
+.app .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); right: env(safe-area-inset-right); }
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  border: 1px solid var(--line);
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button.map-btn {
+  width: var(--tap);
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+.maplibregl-ctrl-group button.map-btn + button.map-btn { border-top: 1px solid var(--line); }
+.maplibregl-ctrl-group button.map-btn.is-busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 背景地図のメニュー */
+.basemap-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 168px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+.basemap-menu[hidden] { display: none; }
+.basemap-menu legend { float: left; width: 100%; padding: 4px 8px; font-size: 12px; color: var(--text-sub); }
+.basemap-menu label {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.basemap-menu label:hover { background: var(--surface-2); }
+.basemap-menu input { accent-color: var(--c-amber); width: 18px; height: 18px; margin: 0; }
+.map-ctrl-wrap { position: relative; z-index: 3; } /* メニューが下のボタンに隠れないように */
+
+/* 地図の出典表示（常に見えるように） */
+.maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.85) !important;
+  font-size: 11px;
+}
+
+/* 選んだ地点のピン */
+.pin { width: 32px; height: 40px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
