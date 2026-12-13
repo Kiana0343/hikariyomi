@@ -2,7 +2,7 @@
 //   1. 設定（config.js）の色を CSS 変数に書き出す
 //   2. 状態の入れ物（store）を作る
 //   3. 下からのシートと時刻バーを準備し、パネルを登録する
-//   4. 天文計算のライブラリを読み込み始める（終わったらパネルを描き直す）
+//   4. 天文計算のライブラリを読み込み始める（終わったらパネルとスライダーの色帯を描き直す）
 //   5. 地図を準備し、パネルが線を描く窓口（overlays）をつなぐ
 //   6. 「今の時刻」を1分ごとに進める（時刻バーで日時を選んでいる間は止める）
 // 新しい機能は、ここではなく js/panels/ にパネルとして足すのが基本です。
@@ -43,9 +43,10 @@ const sheet = createBottomSheet({
   config: CONFIG,
 });
 
-createTimeControl({ el: document.getElementById('time-control'), store, config: CONFIG });
-
 const calc = createCalc(CONFIG);
+// 時刻バー。スライダーの溝に光の色帯を描くため、計算層（calc）も渡す
+const timeControl = createTimeControl({ el: document.getElementById('time-control'), store, config: CONFIG, calc });
+
 const overlays = createOverlays({ config: CONFIG }); // 地図の準備ができる前に描いた分は、準備ができてから出る
 const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays };
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
@@ -55,7 +56,10 @@ renderCredits(document.getElementById('credits'), CONFIG);
 // 4. 天文計算のライブラリ（地図とは別に読み込み、失敗しても地図は使える）
 calc
   .ready()
-  .then(() => registry.setCalcState('ready'))
+  .then(() => {
+    registry.setCalcState('ready');
+    timeControl.refreshBand();
+  })
   .catch((err) => {
     console.error('[calc] 天文計算のライブラリを読み込めませんでした', err);
     registry.setCalcState('error');

@@ -1,0 +1,69 @@
+/* 光の色帯パネルの見た目（帯の図の色は css/figures.css、共通の並べ方は css/components.css） */
+
+/* いまの光：色見本と、区分の名前・時間帯・次の区分 */
+.lt-now {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0 0 4px;
+}
+.lt-now__sw {
+  flex: none;
+  width: 10px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lt-now__sw.band-night { background: var(--band-night); }
+.lt-now__sw.band-astro { background: var(--band-astro); }
+.lt-now__sw.band-nautical { background: var(--band-nautical); }
+.lt-now__sw.band-blue { background: var(--band-blue); }
+.lt-now__sw.band-golden { background: var(--band-golden); }
+.lt-now__sw.band-day { background: var(--band-day); }
+.lt-now__text p { margin: 0; }
+.lt-now__phase { font-size: 18px; font-weight: 700; line-height: 1.4; }
+.lt-now__range {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.lt-now__next { font-size: 13px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+
+/* 帯の図は押せる（その時刻へ移る） */
+.panel--light-timeline [data-jump] { cursor: pointer; }
+.lt-fig { margin-top: 8px; }
+
+/* 朝・夕の拡大：スマホでは縦に、PC（広いシート）でもそのまま縦に並べる */
+.lt-zoom { margin: 6px 0 10px; }
+.lt-zoom .sub { margin: 0 0 2px; }
+.lt-zoom[hidden] { display: none; }
+
+/* 区分の一覧：1行ずつ押せるボタン */
+.lt-list { margin: 0; padding: 0; list-style: none; }
+.lt-list li + li { border-top: 1px solid var(--line); }
+.lt-list button {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 4.6em;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-list button:active { background: var(--surface-2); }
+.lt-list__time {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lt-list__len { font-size: 12px; color: var(--text-sub); text-align: right; white-space: nowrap; }
+/* 表示中の時刻を含む区分 */
+.lt-list li.is-current button { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--c-red); }
+.lt-list li.is-current .lt-list__name { font-weight: 700; }

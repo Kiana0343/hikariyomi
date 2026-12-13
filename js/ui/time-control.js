@@ -11,15 +11,19 @@
 //
 // 選んだ日時は store の datetime に書き込み、followNow を false にします（自動で進むのを止める）。
 // 太陽・月のパネルや地図の線は、store の変化を受けて描き直されます。
-// 0.4.0 では、スライダーの溝（.tc-slider__band）に1日の光の色帯を描く予定です。
+//
+// スライダーの溝（.tc-slider__band）には、選んだ地点・日付の「光の色帯」（夜→薄明→ブルー→ゴールデン→昼）を描きます。
+// 光の色帯パネルと同じ計算（ctx.calc.light）と同じ色です。地点が未選択のとき・天文ライブラリの読み込み前は無地です。
+// 戻り値の refreshBand() は、天文ライブラリの読み込みが終わったときに js/main.js が呼びます。
 
 import { zonedParts, zonedDate, formatDate, formatTime } from '../core/time.js';
 import { changed } from '../core/store.js';
+import { bandGradient } from './light-band.js';
 
 const DAY_MIN = 24 * 60;
 const pad2 = (n) => String(n).padStart(2, '0');
 
-export function createTimeControl({ el, store, config }) {
+export function createTimeControl({ el, store, config, calc }) {
   const tz = config.timeZone;
   const step = config.timeControl.stepMin;
   const pageStep = config.timeControl.pageStepMin;
@@ -56,6 +60,7 @@ export function createTimeControl({ el, store, config }) {
   const nowBtn = $('.tc-now');
   const slider = $('.tc-slider');
   const thumb = $('.tc-slider__thumb');
+  const band = $('.tc-slider__band');
 
   // ===== 日時を書き込む（連続して動かしても、書き込みは1コマに1回） =====
   let pending = null;
@@ -199,10 +204,45 @@ export function createTimeControl({ el, store, config }) {
     el.setAttribute('aria-label', `表示中の日時：${formatDate(date, tz)} ${formatTime(date, tz)}`);
   }
 
+  // ===== スライダーの溝の光の色帯 =====
+  // 地点か日付が変わったときだけ計算し直す（スライダーを動かしている間は計算しない）
+  let bandKey = null;
+  function renderBand(state) {
+    if (!state.location || !calc?.isReady()) {
+      bandKey = null;
+      band.style.backgroundImage = '';
+      slider.classList.remove('has-band');
+      return;
+    }
+    const { lat, lon } = state.location;
+    const key = `${lat},${lon},${formatDate(state.datetime, tz)}`;
+    if (key === bandKey) return;
+    bandKey = key;
+    try {
+      const { start, end, segments } = calc.light.lightPhases(lat, lon, state.datetime, config);
+      band.style.backgroundImage = bandGradient(segments, start, end);
+      slider.classList.add('has-band');
+    } catch (err) {
+      console.error('[time-control] 光の色帯を計算できませんでした', err);
+      band.style.backgroundImage = '';
+      slider.classList.remove('has-band');
+    }
+  }
+
   store.subscribe((state, prev) => {
     if (changed(state, prev, 'datetime', 'followNow')) render(state);
+    if (changed(state, prev, 'datetime', 'location')) renderBand(state);
   });
   render(store.get());
+  renderBand(store.get());
+
+  return {
+    // 天文ライブラリの読み込みが終わったときに呼ぶ
+    refreshBand() {
+      bandKey = null;
+      renderBand(store.get());
+    },
+  };
 }
 
 // ‹ › の矢印（自作 SVG）
