@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.7.1',
+  version: '0.8.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -168,6 +168,40 @@ export const CONFIG = {
     ],
   },
 
+  // 霧・雲海の目安（通信 js/api/weather.js の fetchProfile・js/api/elevation.js、計算 js/calc/fog.js、表示 js/panels/fog/）
+  //   上空の気温・湿度を高さごとに見て、霧・雲の層（湿度が satRH 以上）の底と上面を推定し、撮影地の標高と比べる
+  fog: {
+    // 取り寄せる気圧面（hPa）。1000hPa ≒ 海抜100m、925 ≒ 750m、850 ≒ 1500m、700 ≒ 3000m
+    pressureLevels: [1000, 975, 950, 925, 900, 850, 800, 700],
+    models: ['jma_seamless'], // 気象庁モデル（4日先までは MSM：約11km・3時間ごと、その先は GSM）
+    satRH: 95, // この湿度（%）以上を「霧・雲の中」とみなす
+    moistRH: 90, // 霧の出やすさ：この湿度から「出やすい側」に数える
+    maxTopM: 2500, // 雲海として扱う層の上面の上限（海抜 m）。これより厚い層は「雲が厚い」とみなす
+    aboveMarginM: 50, // 撮影地が上面よりこれだけ高ければ「見下ろせる」
+    dryDropRH: 20, // 上面のすぐ上で湿度がこれだけ下がれば「乾いた空気のふた」
+    lowSiteM: 150, // 撮影地がこれより低い（海抜 m）と、雲海を見下ろす条件にはなりにくい
+    calmMs: 3, // 風がこれより弱いと霧が残りやすい
+    windyMs: 7, // 風がこれ以上だと霧・雲海が乱れやすい
+    clearPct: 30, // 夜の雲量がこれ未満なら放射冷却（冷え込み）が強い
+    // 段階（点数の下限の大きい順）。朝焼け・夕焼けと同じ4段階
+    levels: [
+      { min: 4, key: 'high', label: '高い' },
+      { min: 3, key: 'good', label: 'やや高い' },
+      { min: 2, key: 'fair', label: '低め' },
+      { min: -99, key: 'poor', label: 'ほぼない' },
+    ],
+  },
+
+  // 地点の標高（js/api/elevation.js）。国土地理院の標高タイル（PNG）から読む。上から順に試し、値が無ければ次へ
+  elevation: {
+    sources: [
+      { id: 'dem5a_png', zoom: 15, label: '5mメッシュ（航空レーザ測量）' },
+      { id: 'dem_png', zoom: 14, label: '10mメッシュ' },
+    ],
+    url: 'https://cyberjapandata.gsi.go.jp/xyz/{id}/{z}/{x}/{y}.png',
+    timeoutSec: 10,
+  },
+
   // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）
   cautions: {
     // レンズの曇り：気温と露点の差（℃）。晴れて風の弱い夜は、レンズが空気より coolC ℃ 冷えるとみなして差から引く
@@ -293,6 +327,7 @@ export const CONFIG = {
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
+    { name: '標高タイル（地点の標高）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
     {
       name: 'Weather data by Open-Meteo.com',
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',

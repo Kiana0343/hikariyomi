@@ -11,5 +11,6 @@ import moon from './moon/panel.js';
 import weather from './weather/panel.js';
 import glow from './glow/panel.js';
 import cautions from './cautions/panel.js';
+import fog from './fog/panel.js';
 
-export const PANELS = [location, lightTimeline, weather, glow, cautions, sun, moon];
+export const PANELS = [location, lightTimeline, weather, glow, fog, cautions, sun, moon];

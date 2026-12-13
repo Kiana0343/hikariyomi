@@ -3,7 +3,8 @@
 //
 //   hintStripSvg({ from, to, rows, lightSegments, now, timeZone, title })
 //     from, to … 図の左端・右端の時刻（1日なら 0時〜24時）
-//     rows     … [{ label: 'レンズの曇り', items: [{ time, level }] }]  time は毎正時（その時刻を中心に1時間ぶん塗る）
+//     rows     … [{ label: 'レンズの曇り', items: [{ time, level }], palette }]  time は毎正時（その時刻を中心に1時間ぶん塗る）
+//                palette … 色の組。省略時は注意の色（low / mid / high）、'chance' は見込みの色（poor / fair / good / high。霧・雲海など）
 //     押した位置の時刻を出せるよう、SVG に data-from / data-to / data-x0 / data-w / data-vw を入れる
 //     （天気パネルの「1日の雲と降水」と同じ形なので、押したときの処理も同じ書き方で使える）
 //
@@ -48,7 +49,7 @@ export function hintStripSvg({ from, to, rows, lightSegments = null, now = null,
       if (!it.level || it.time < from || it.time > to) continue;
       const a = clamp(x(it.time) - hourW / 2);
       const b = clamp(x(it.time) + hourW / 2);
-      out.push(`<rect class="hs-lv hs-lv--${it.level}" x="${f(a)}" y="${y}" width="${f(b - a + 0.2)}" height="${ROW_H - 2}"/>`);
+      out.push(`<rect class="hs-lv hs-${row.palette ?? 'lv'}--${it.level}" x="${f(a)}" y="${y}" width="${f(b - a + 0.2)}" height="${ROW_H - 2}"/>`);
     }
     out.push(`<rect class="cd-frame" x="${X0}" y="${y}" width="${w}" height="${ROW_H - 2}"/>`);
     y += ROW_H;

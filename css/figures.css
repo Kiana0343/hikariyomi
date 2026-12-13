@@ -288,3 +288,59 @@
 .sw.lv-low { background: var(--lv-low); border: 1px solid var(--line); }
 .sw.lv-mid { background: var(--lv-mid); }
 .sw.lv-high { background: var(--lv-high); }
+
+/* 1日の時間帯の帯：見込みの色（霧・雲海。朝焼け・夕焼けと同じ4段階の色） */
+.hs-chance--poor { fill: transparent; }
+.hs-chance--fair { fill: var(--gl-fair); }
+.hs-chance--good { fill: var(--gl-good); }
+.hs-chance--high { fill: var(--gl-high); }
+.sw.gl-fair { background: var(--gl-fair); }
+.sw.gl-good { background: var(--gl-good); }
+.sw.gl-high { background: var(--gl-high); }
+
+/* ===== 空気の縦の断面（js/ui/profile-figure.js） ===== */
+:root {
+  --pf-sky-top: #9DB2CF;
+  --pf-sky-bottom: #E4E8EE;
+  --pf-layer: rgba(255, 255, 255, 0.78);
+  --pf-layer-sea: rgba(255, 255, 255, 0.92);
+  --pf-ground: #6B705F;
+  --pf-temp: #1C2230;
+  --pf-sat: #3E5276;
+}
+:root[data-tone="dark"] {
+  --pf-sky-top: #121725;
+  --pf-sky-bottom: #2B3A57;
+  --pf-layer: rgba(210, 218, 230, 0.45);
+  --pf-layer-sea: rgba(225, 232, 242, 0.6);
+  --pf-ground: #0E1219;
+  --pf-temp: #EDE8DE;
+  --pf-sat: #A9C0E0;
+}
+.pf-svg { display: block; width: 100%; height: auto; font-family: var(--font); border-radius: var(--radius-sm); }
+.pf-sky-top { stop-color: var(--pf-sky-top); }
+.pf-sky-bottom { stop-color: var(--pf-sky-bottom); }
+.pf-grid { stroke: rgba(28, 34, 48, 0.15); stroke-width: 0.6; stroke-dasharray: 2 3; }
+[data-tone="dark"] .pf-grid { stroke: rgba(255, 255, 255, 0.12); }
+.pf-axis { fill: var(--text-sub); font-size: 9px; }
+.pf-layer { fill: var(--pf-layer); }
+.pf-layer.is-sea { fill: var(--pf-layer-sea); }
+.pf-layer-label { fill: var(--c-ink); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(255, 255, 255, 0.8); stroke-width: 2.5px; }
+[data-tone="dark"] .pf-layer-label { fill: #fff; stroke: rgba(0, 0, 0, 0.5); }
+.pf-ground { fill: var(--pf-ground); }
+.pf-tripod { stroke: var(--c-ink); stroke-width: 1.2; stroke-linecap: round; }
+.pf-camera { fill: var(--c-ink); }
+[data-tone="dark"] .pf-tripod { stroke: #F3EEE4; }
+[data-tone="dark"] .pf-camera { fill: #F3EEE4; }
+.pf-site { fill: var(--c-ink); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2.5px; }
+[data-tone="dark"] .pf-site { fill: #fff; stroke: rgba(0, 0, 0, 0.55); }
+.pf-ground-label { fill: #F3EEE4; font-size: 9px; }
+.pf-temp { stroke: var(--pf-temp); stroke-width: 1.8; stroke-linecap: round; }
+.pf-temp.is-inv { stroke: var(--c-amber); stroke-width: 3; }
+.pf-dot { fill: var(--surface); stroke: var(--pf-temp); stroke-width: 1.2; }
+.pf-dot.is-sat { fill: var(--pf-sat); stroke: var(--pf-sat); }
+.pf-rh { fill: var(--text-sub); font-size: 9.5px; font-family: var(--font-num); }
+.pf-rh.is-sat { fill: var(--pf-sat); font-weight: 700; }
+.pf-axis--left { fill: var(--c-ink); paint-order: stroke; stroke: rgba(255, 255, 255, 0.7); stroke-width: 2px; }
+[data-tone="dark"] .pf-axis--left { fill: #EDE8DE; stroke: rgba(0, 0, 0, 0.5); }
+.pf-axis--bottom { fill: #EDE8DE; }

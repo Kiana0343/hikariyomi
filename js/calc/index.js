@@ -7,6 +7,7 @@
 //   ctx.calc.geo.destination(...) … 地図の上の距離と方位（js/calc/geo.js。天文ライブラリなしで使える）
 //   ctx.calc.weather.weatherKind(...) … 天気の値の読み取り（天気コードの呼び名、視程・風の区分など。js/calc/weather.js。天文ライブラリなしで使える）
 //   ctx.calc.glow.glowForEvent(...) … 朝焼け・夕焼けの目安（js/calc/glow.js。天文ライブラリなしで使える）
+//   ctx.calc.fog.fogDay(...) … 霧・雲海の目安（js/calc/fog.js。天文ライブラリなしで使える）
 //   ctx.calc.cautions.lensFogAt(...) … 撮影の注意：レンズの曇り・三脚ブレ（js/calc/cautions.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
@@ -20,6 +21,7 @@ import * as geo from './geo.js';
 import * as weather from './weather.js';
 import * as glow from './glow.js';
 import * as cautions from './cautions.js';
+import * as fog from './fog.js';
 
 export function createCalc(config) {
   return {
@@ -32,5 +34,6 @@ export function createCalc(config) {
     weather,
     glow,
     cautions,
+    fog,
   };
 }
