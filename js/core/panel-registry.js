@@ -9,15 +9,16 @@
 //     css: true,              // 同じフォルダの panel.css を読み込むなら true
 //     requiresLocation: true, // 地点が決まるまで「地点を選んでください」と出すなら true（省略時 true）
 //     requiresCalc: true,     // 天文計算（ctx.calc）を使うなら true。ライブラリの読み込みが終わるまで「準備中」と出す
+//     usesCalc: true,         // 天文計算が無くても描けるが、読み込みが終わったら描き直してほしいなら true（天気パネルの光の色帯など）
 //     mount(el, ctx) {},      // 最初に1回：el の中に HTML を作る
 //     update(state, ctx, prev) {}, // 地点や日時が変わるたびに呼ばれる
 //     unmount(ctx) {},        // 片付け（省略可）。地図に描いたものは ctx.overlays.clear(id) で消す
 //   }
 //
-// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays }
-//   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位の計算
+// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api }
+//   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位・天気の値の読み取り
 //   overlays … 地図に線や点を描く窓口（js/map/overlays.js）。ctx.overlays.set(パネルの id, { origin, items })
-// 今後 api（データ取得）が加わります。
+//   api      … データ取得層（js/api/index.js）。天気など、外のサービスへの問い合わせ
 
 import { icon } from '../ui/icons.js';
 
@@ -105,7 +106,7 @@ export function createPanelRegistry({ container, store, ctx }) {
   function setCalcState(next) {
     calcState = next;
     for (const entry of entries) {
-      if (entry.panel.requiresCalc) render(entry, store.get(), null);
+      if (entry.panel.requiresCalc || entry.panel.usesCalc) render(entry, store.get(), null);
     }
   }
 

@@ -8,5 +8,6 @@ import location from './location/panel.js';
 import lightTimeline from './light-timeline/panel.js';
 import sun from './sun/panel.js';
 import moon from './moon/panel.js';
+import weather from './weather/panel.js';
 
-export const PANELS = [location, lightTimeline, sun, moon];
+export const PANELS = [location, lightTimeline, weather, sun, moon];

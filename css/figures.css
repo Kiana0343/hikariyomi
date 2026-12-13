@@ -123,3 +123,89 @@
   .lb-seg-label.k-golden, .lb-seg-label.k-day { fill: #FFFFFF; }
   .lb-marker { stroke: var(--surface); }
 }
+
+/* ===== 天気のアイコン（js/ui/weather-icons.js） ===== */
+:root {
+  --wx-cloud: #D9D5CC;
+  --wx-cloud-back: #BDB8AE;
+  --wx-cloud-dark: #8C93A1;
+  --wx-cloud-edge: #6F7580;
+  --wx-rain: var(--c-dusk);
+  --wx-snow: #6F8DB5;
+  --wx-moon: #E9D9AE;
+  /* 雲の層の図・1日の雲の図 */
+  --cloud-fill: #9AA0AA;
+  --cloud-high: #B8C4D6;
+  --cloud-mid: #A3A9B3;
+  --cloud-low: #7D838F;
+  --sky-top: #DCE6F0;
+  --sky-bottom: #F4F1EA;
+  --ground: #C9C0AE;
+  --rain-bar: var(--c-dusk);
+  --cd-high: #8796AE;
+  --cd-mid: #6E7584;
+  --cd-low: #444B58;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wx-cloud: #A9AFBA;
+    --wx-cloud-back: #7C8392;
+    --wx-cloud-dark: #687080;
+    --wx-cloud-edge: #2A3142;
+    --wx-rain: #8FA9CF;
+    --wx-snow: #C5D3E8;
+    --cloud-fill: #A9AFBA;
+    --cloud-high: #8C9BB3;
+    --cloud-mid: #8A909C;
+    --cloud-low: #6C7380;
+    --sky-top: #1E2738;
+    --sky-bottom: #283247;
+    --ground: #3A4256;
+    --rain-bar: #8FA9CF;
+    --cd-high: #9DB0CF;
+    --cd-mid: #B7BDC8;
+    --cd-low: #E3E6EC;
+  }
+}
+.wx-icon { display: block; flex: none; overflow: visible; }
+.wx-sun { fill: var(--c-amber); stroke: #B07614; stroke-width: 0.8; }
+.wx-ray { stroke: var(--c-amber); stroke-width: 1.8; stroke-linecap: round; }
+.wx-moon { fill: var(--wx-moon); stroke: #A89566; stroke-width: 0.8; }
+.wx-cloud, .wx-cloud-back, .wx-cloud-dark { stroke: var(--wx-cloud-edge); stroke-width: 1.1; stroke-linejoin: round; }
+.wx-cloud { fill: var(--wx-cloud); }
+.wx-cloud-back { fill: var(--wx-cloud-back); }
+.wx-cloud-dark { fill: var(--wx-cloud-dark); }
+.wx-rain { stroke: var(--wx-rain); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.wx-drizzle { stroke: var(--wx-rain); stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.wx-snow { stroke: var(--wx-snow); stroke-width: 1.3; stroke-linecap: round; fill: none; }
+.wx-fog { stroke: var(--text-sub); stroke-width: 1.8; stroke-linecap: round; fill: none; opacity: 0.75; }
+.wx-bolt { fill: var(--c-amber); stroke: #8A5A0C; stroke-width: 0.8; stroke-linejoin: round; }
+.wx-q { fill: var(--text-sub); font-size: 9px; font-weight: 700; }
+.wx-wind { display: inline-block; vertical-align: -4px; flex: none; }
+.wx-wind__shaft { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.wx-wind__head { fill: currentColor; }
+
+/* ===== 雲の層の図（js/ui/cloud-figure.js） ===== */
+.cf-svg, .cd-svg { display: block; width: 100%; height: auto; font-family: var(--font); overflow: visible; }
+.cf-sky-top { stop-color: var(--sky-top); }
+.cf-sky-bottom { stop-color: var(--sky-bottom); }
+.cf-sep { stroke: var(--text-sub); stroke-width: 0.6; stroke-dasharray: 2 3; opacity: 0.6; }
+.cf-name { fill: var(--text); font-size: 11px; font-weight: 700; }
+.cf-alt { fill: var(--text-sub); font-size: 9px; }
+.cf-pct { fill: var(--text); font-size: 13px; font-weight: 700; font-family: var(--font-num); }
+.cf-high { fill: none; stroke: var(--cloud-high); stroke-width: 2.2; stroke-linecap: round; }
+.cf-mid ellipse { fill: var(--cloud-mid); stroke: var(--wx-cloud-edge); stroke-width: 0.6; }
+.cf-low { fill: var(--cloud-low); stroke: var(--wx-cloud-edge); stroke-width: 0.8; stroke-linejoin: round; }
+.cf-ground { fill: var(--ground); }
+.cf-tripod { stroke: var(--text); stroke-width: 1.2; stroke-linecap: round; }
+.cf-camera { fill: var(--text); }
+
+.cd-sky { fill: var(--sky-top); opacity: 0.55; }
+.cd-high { fill: var(--cd-high); }
+.cd-mid { fill: var(--cd-mid); }
+.cd-low { fill: var(--cd-low); }
+.cd-prob { fill: var(--rain-bar); opacity: 0.32; }
+.cd-mm { fill: var(--rain-bar); }
+.cd-frame { fill: none; stroke: var(--line); stroke-width: 1; }
+.cd-grid { stroke: rgba(127, 127, 127, 0.35); stroke-width: 0.6; stroke-dasharray: 2 3; }
+.cd-label { fill: var(--text-sub); font-size: 9.5px; font-weight: 700; }

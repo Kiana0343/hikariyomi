@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.4.0',
+  version: '0.5.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -72,6 +72,41 @@ export const CONFIG = {
     belowOpacity: 0.55, // 地平線の下にあるときの濃さ
   },
 
+  // 天気（Open-Meteo）。通信は js/api/weather.js、判定は js/calc/weather.js、表示は js/panels/weather/
+  weather: {
+    url: 'https://api.open-meteo.com/v1/forecast',
+    // 優先するモデルの順。気象庁モデル（MSM・GSMを自動でつなぐ jma_seamless）を基本にし、
+    // 気象庁モデルにない項目（視程・降水確率・突風）は best_match（Open-Meteo の自動選択）で補う
+    models: ['jma_seamless', 'best_match'],
+    modelLabels: {
+      jma_seamless: '気象庁モデル（MSM・GSM）',
+      best_match: 'Open-Meteo 自動選択',
+    },
+    // 取得する1時間ごとの項目（Open-Meteo の名前）
+    hourly: [
+      'weather_code', 'temperature_2m', 'precipitation_probability', 'precipitation',
+      'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high',
+      'visibility', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
+      'relative_humidity_2m', 'dew_point_2m', 'is_day',
+    ],
+    windSpeedUnit: 'ms', // 風速は m/s
+    pastDays: 1, // 昨日のぶんも取る（日付を1日戻しても見られるように）
+    forecastDays: 11, // 気象庁モデル（GSM）が出している日数
+    cacheMin: 30, // 同じ地点はこの分数のあいだ取り直さない
+    timeoutSec: 15, // この秒数で返事がなければあきらめる
+    coordDigits: 2, // 地点をこの桁（小数点以下。2桁 ≒ 1km）に丸めて問い合わせる。近くを選び直しても同じ予報を使い回す
+    // 判定のしきい値（js/calc/weather.js）
+    visibility: { fogM: 1000, mistM: 5000, clearM: 20000 }, // 霧 / もや・霞み / よく見える
+    wind: { calmMs: 2, breezyMs: 5, strongMs: 10 }, // 弱い / やや強い / 強い（三脚の注意はフェーズ2）
+    dewSpreadWarnC: 2, // 気温と露点の差がこれ以下なら「結露・霧に注意」
+    // 雲の層のおおよその高さ（図の目盛り用。気象庁・WMOの区分の目安）
+    cloudLayers: [
+      { key: 'high', label: '高層', note: '6km より上（巻雲・巻層雲）' },
+      { key: 'mid', label: '中層', note: '2〜6km（高積雲・高層雲）' },
+      { key: 'low', label: '低層', note: '2km より下（層積雲・霧）' },
+    ],
+  },
+
   // 太陽・月の高度グラフの縦軸（度）
   altitudeChart: { min: -24, max: 90, stepMin: 10 },
 
@@ -133,12 +168,18 @@ export const CONFIG = {
     desktopMinWidth: 900, // この幅以上では右側に固定表示
   },
 
-  // 画面の「出典・ライセンス」に並べる一覧
+  // 画面の「出典・ライセンス」に並べる一覧。license を書くと、ライセンスへのリンクも並べる
   credits: [
     { name: '地理院タイル（標準地図・淡色地図・航空写真）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html' },
     { name: 'OpenStreetMap', by: '© OpenStreetMap contributors（ODbL）', url: 'https://www.openstreetmap.org/copyright' },
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
+    {
+      name: 'Weather data by Open-Meteo.com',
+      by: '天気（気象庁モデルほか）。非商用の無料枠で利用',
+      url: 'https://open-meteo.com/',
+      license: { label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+    },
   ],
 
   // 天文計算の検証ページ（国立天文台の値と比べる）

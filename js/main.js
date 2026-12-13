@@ -18,6 +18,7 @@ import { icon } from './ui/icons.js';
 import { createMapView } from './map/map-view.js';
 import { createOverlays } from './map/overlays.js';
 import { createCalc } from './calc/index.js';
+import { createApi } from './api/index.js';
 import { isBasemap } from './map/basemaps.js';
 import { PANELS } from './panels/index.js';
 
@@ -48,7 +49,8 @@ const calc = createCalc(CONFIG);
 const timeControl = createTimeControl({ el: document.getElementById('time-control'), store, config: CONFIG, calc });
 
 const overlays = createOverlays({ config: CONFIG }); // 地図の準備ができる前に描いた分は、準備ができてから出る
-const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays };
+const api = createApi(CONFIG); // データ取得（天気など）
+const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api };
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
@@ -89,4 +91,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // 開発中の確認用（ブラウザのコンソールで hikariyomi.store.get() など）
-window.hikariyomi = { store, config: CONFIG, calc, overlays };
+window.hikariyomi = { store, config: CONFIG, calc, overlays, api };
