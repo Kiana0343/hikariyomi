@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.8.0',
+  version: '0.9.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -202,6 +202,44 @@ export const CONFIG = {
     timeoutSec: 10,
   },
 
+  // 大気質（通信 js/api/air.js）。Open-Meteo の Air Quality API（元のデータは Copernicus 大気監視サービス CAMS）
+  //   日本は世界全体のモデル（CAMS global：約45km・3時間ごと・5日先まで）が受け持つ
+  air: {
+    url: 'https://air-quality-api.open-meteo.com/v1/air-quality',
+    hourly: ['pm2_5', 'pm10', 'dust', 'aerosol_optical_depth'],
+    domains: 'cams_global',
+    pastDays: 1,
+    forecastDays: 5,
+    cacheMin: 60,
+    timeoutSec: 15,
+  },
+
+  // 霞み・空の抜けの目安（計算 js/calc/haze.js、表示 js/panels/haze/）
+  //   霞みの点（0〜）＝ エアロゾルの点と PM2.5 の点の大きい方 ＋ 黄砂 ＋ 湿気。点が大きいほど霞む
+  haze: {
+    // エアロゾルの量（AOD、550nm の光をさえぎる度合い。0.1 未満ならかなり澄んでいる）→ 点
+    aod: [0.1, 0.2, 0.4, 0.7], // これ未満で 0 点、以降 1・2・3・4 点
+    pm25: [10, 25, 35, 55], // PM2.5（μg/m³）。35 は環境基準（1日平均）
+    dust: [30, 80], // 黄砂（地上付近のダスト μg/m³）：これ以上で +1・+2
+    humidRH: 85, // 湿度がこれ以上で、エアロゾルが少しでもあれば +1（微粒子が水を吸って大きくなり、白っぽく霞む）
+    humidMinAod: 0.12,
+    // 見通しの計算：地上付近のエアロゾルの層の厚さ（km）と、空気そのもの（レイリー散乱）の分
+    mixingKm: 1.5,
+    rayleighPerKm: 0.012,
+    maxVisKm: 150,
+    // 段階（霞みの点の上限の小さい順）
+    levels: [
+      { max: 0, key: 'high', label: 'とても良い' },
+      { max: 1, key: 'good', label: '良い' },
+      { max: 2, key: 'fair', label: 'やや霞む' },
+      { max: 99, key: 'poor', label: '霞む' },
+    ],
+    // 朝焼け・夕焼けへの影響：AOD がこれ以上なら、点数にこの倍率をかける（色がくすむ）
+    glowAod: 0.5,
+    glowFactor: 0.85,
+    ridgesKm: [10, 30, 60, 100], // 「遠くの山の見え方」の図に描く山並みの距離
+  },
+
   // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）
   cautions: {
     // レンズの曇り：気温と露点の差（℃）。晴れて風の弱い夜は、レンズが空気より coolC ℃ 冷えるとみなして差から引く
@@ -333,6 +371,12 @@ export const CONFIG = {
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',
       url: 'https://open-meteo.com/',
       license: { label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+    },
+    {
+      // CAMS の利用条件の文言（年は表示する年）
+      name: `Contains modified Copernicus Atmosphere Monitoring Service Information ${new Date().getFullYear()}`,
+      by: '大気質（PM2.5・エアロゾル・黄砂）。Open-Meteo 経由。欧州委員会と ECMWF は、この情報の利用について責任を負いません',
+      url: 'https://atmosphere.copernicus.eu/',
     },
   ],
 

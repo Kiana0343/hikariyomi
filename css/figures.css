@@ -344,3 +344,25 @@
 .pf-axis--left { fill: var(--c-ink); paint-order: stroke; stroke: rgba(255, 255, 255, 0.7); stroke-width: 2px; }
 [data-tone="dark"] .pf-axis--left { fill: #EDE8DE; stroke: rgba(0, 0, 0, 0.5); }
 .pf-axis--bottom { fill: #EDE8DE; }
+
+/* ===== 遠くの山の見え方（js/ui/haze-figure.js） ===== */
+:root {
+  --hz-sky-top: #8FA9CF;
+  --hz-sky-low: #E9ECEF;
+  --hz-sky-dust: #E6D7B5;
+  --hz-ridge: #2E3A4E;
+}
+:root[data-tone="dark"] {
+  --hz-sky-top: #1B2438;
+  --hz-sky-low: #56607A;
+  --hz-sky-dust: #6E6248;
+  --hz-ridge: #0A0D14;
+}
+.hz-svg { display: block; width: 100%; height: auto; font-family: var(--font); border-radius: var(--radius-sm); }
+.hz-sky-top { stop-color: var(--hz-sky-top); }
+.hz-sky-low { stop-color: var(--hz-sky-low); }
+.hz-sky-low.is-dust { stop-color: var(--hz-sky-dust); }
+.hz-ridge { fill: var(--hz-ridge); }
+.hz-ridge.is-gone { stroke: var(--hz-ridge); stroke-opacity: 0.25; stroke-dasharray: 3 3; stroke-width: 0.8; }
+.hz-label { fill: var(--c-ink); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(255, 255, 255, 0.75); stroke-width: 2.5px; }
+[data-tone="dark"] .hz-label { fill: #fff; stroke: rgba(0, 0, 0, 0.55); }

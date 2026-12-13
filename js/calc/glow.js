@@ -8,11 +8,13 @@
 //     … ある時刻（日の出・日の入り）の目安。
 //       site … 撮影地の値 { cloud_cover_high, cloud_cover_mid, cloud_cover_low, precipitation, precipitation_probability }
 //       path … 光の通り道の値 [{ km, low, mid }]（取れなかったときは null）
+//       aod  … エアロゾルの量（大気質。無ければ null）。多いと色がくすむので、点数を少しだけ下げる（config.haze.glowAod）
 //     → { score(0〜100), level: { key, label }, canvas(上空の雲 %), block(光の通り道の雲 %), factors: [...] }
 //       factors … 根拠の一覧 [{ key, label, value, effect(-2〜+2), text }]
 //
-//   glowForEvent(siteData, pathData, event, time, config)
+//   glowForEvent(siteData, pathData, event, time, config, airData)
 //     … 天気のデータ（js/api/weather.js の形）から、time にいちばん近い毎正時の値を取り出して glowAt を呼ぶ
+//       airData … 大気質（js/api/air.js の形。無くてもよい）
 //
 // 考え方（README「朝焼け・夕焼けの目安」にも図つきで説明しています）
 //   1. 焼けるのは主に中層・高層の雲。日の出前・日の入り後に、地平線の下の太陽が下から照らす
@@ -85,7 +87,7 @@ export function levelOf(score, config) {
 
 const r = (v) => Math.round(v);
 
-export function glowAt({ site, path }, config) {
+export function glowAt({ site, path, aod = null }, config) {
   const g = config.glow;
   const canvas = upperCloud(site.cloud_cover_high, site.cloud_cover_mid);
   if (canvas == null) return null;
@@ -97,7 +99,9 @@ export function glowAt({ site, path }, config) {
   const lowMul = interp(g.lowAtSite, low);
   const pathMul = block == null ? 1 : interp(g.pathBlock, block);
   const rainMul = rain >= g.rainMm ? g.rainFactor : 1;
-  const score = Math.max(0, Math.min(100, canvasPt * lowMul * pathMul * rainMul));
+  const hz = config.haze;
+  const aodMul = aod != null && aod >= hz.glowAod ? hz.glowFactor : 1;
+  const score = Math.max(0, Math.min(100, canvasPt * lowMul * pathMul * rainMul * aodMul));
 
   const factors = [];
   // 1. 上空の雲
@@ -155,7 +159,14 @@ export function glowAt({ site, path }, config) {
     });
   }
 
-  return { score, level: levelOf(score, config), canvas, low, block, rain, factors };
+  // 5. 空気の濁り（大気質の値があるときだけ）
+  if (aod != null) {
+    if (aod >= hz.glowAod) factors.push({ key: 'aod', label: '空気の濁り', value: `AOD ${aod.toFixed(2)}`, effect: -1, text: '霞が濃く、色がくすみやすい' });
+    else if (aod < hz.aod[0]) factors.push({ key: 'aod', label: '空気の濁り', value: `AOD ${aod.toFixed(2)}`, effect: 0, text: '空気が澄んでいて、雲の色がくっきり出やすい' });
+    else factors.push({ key: 'aod', label: '空気の濁り', value: `AOD ${aod.toFixed(2)}`, effect: 0, text: '濁りはふつう。色への影響は小さい' });
+  }
+
+  return { score, level: levelOf(score, config), canvas, low, block, rain, aod, factors };
 }
 
 // 天気のデータの i 番目の時刻の値（撮影地）
@@ -173,7 +184,7 @@ function siteAt(data, i) {
 
 // event（'rise' か 'set'）の時刻 time の目安。天気の値が無い時刻なら null
 //   pathData … api の fetchPathClouds の points（無ければ null）
-export function glowForEvent(siteData, pathData, event, time, config) {
+export function glowForEvent(siteData, pathData, event, time, config, airData = null) {
   if (!siteData || !time) return null;
   const i = nearestHourIndex(siteData.times, time);
   if (i < 0) return null;
@@ -197,6 +208,11 @@ export function glowForEvent(siteData, pathData, event, time, config) {
       .filter((p) => p.low != null);
     if (!path.length) path = null;
   }
-  const result = glowAt({ site, path }, config);
+  let aod = null;
+  if (airData) {
+    const k = nearestHourIndex(airData.times, time);
+    aod = k < 0 ? null : airData.values.aerosol_optical_depth?.[k] ?? null;
+  }
+  const result = glowAt({ site, path, aod }, config);
   return result ? { ...result, event, time, hourTime: siteData.times[i], site, path } : null;
 }
