@@ -108,15 +108,16 @@
   left: 0;
   right: 0;
   top: 50%;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: 4px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 5px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   overflow: hidden;
 }
-/* 0.4.0 で1日の光の色帯をここに描く */
+/* 1日の光の色帯（夜→薄明→ブルー→ゴールデン→昼）。色は js/ui/time-control.js が地点・日付ごとに入れる */
 .tc-slider__band { position: absolute; inset: 0; }
+.tc-slider.has-band .tc-slider__track { border-color: rgba(127, 127, 127, 0.45); }
 .tc-slider__thumb {
   position: absolute;
   top: 50%;

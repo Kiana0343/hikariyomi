@@ -3,6 +3,7 @@
 //   ctx.calc.isReady()       … 天文ライブラリの読み込みが終わったか
 //   ctx.calc.sun.sunDay(...) … 太陽の計算（js/calc/sun.js）
 //   ctx.calc.moon.moonDay(...) … 月の計算（js/calc/moon.js）
+//   ctx.calc.light.lightPhases(...) … 1日の光の区分（夜→薄明→ブルー→ゴールデン→昼。js/calc/light-phases.js）
 //   ctx.calc.geo.destination(...) … 地図の上の距離と方位（js/calc/geo.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
@@ -11,6 +12,7 @@
 import { loadAstronomy, isLoaded } from './astro-engine.js';
 import * as sun from './sun.js';
 import * as moon from './moon.js';
+import * as light from './light-phases.js';
 import * as geo from './geo.js';
 
 export function createCalc(config) {
@@ -19,6 +21,7 @@ export function createCalc(config) {
     isReady: isLoaded,
     sun,
     moon,
+    light,
     geo,
   };
 }
