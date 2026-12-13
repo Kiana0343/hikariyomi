@@ -8,18 +8,27 @@
 //     order: 20,              // 並び順（小さいほど上）
 //     css: true,              // 同じフォルダの panel.css を読み込むなら true
 //     requiresLocation: true, // 地点が決まるまで「地点を選んでください」と出すなら true（省略時 true）
+//     requiresCalc: true,     // 天文計算（ctx.calc）を使うなら true。ライブラリの読み込みが終わるまで「準備中」と出す
 //     mount(el, ctx) {},      // 最初に1回：el の中に HTML を作る
 //     update(state, ctx, prev) {}, // 地点や日時が変わるたびに呼ばれる
 //     unmount() {},           // 片付け（省略可）
 //   }
 //
-// ctx（パネルに渡す道具箱）: { config, store, icons, toast }
-// 今後 api（データ取得）・calc（計算）・overlays（地図に描く窓口）が加わります。
+// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc }
+//   calc … 計算層（js/calc/index.js）。太陽・月の計算
+// 今後 api（データ取得）・overlays（地図に描く窓口）が加わります。
 
 import { icon } from '../ui/icons.js';
 
 export function createPanelRegistry({ container, store, ctx }) {
   const entries = [];
+  // 天文ライブラリの状態：'loading'（読み込み中）・'ready'（使える）・'error'（読み込めなかった）
+  let calcState = 'loading';
+
+  const CALC_MESSAGE = {
+    loading: '計算の準備をしています…',
+    error: '天文計算のライブラリを読み込めませんでした。通信状態を確認して、ページを開き直してください。',
+  };
 
   function loadCss(panel) {
     if (!panel.css) return;
@@ -35,10 +44,16 @@ export function createPanelRegistry({ container, store, ctx }) {
   function render(entry, state, prev) {
     const { panel, body, empty } = entry;
     const needsLocation = panel.requiresLocation !== false;
-    const waiting = needsLocation && !state.location;
-    empty.hidden = !waiting;
-    body.hidden = waiting;
-    if (waiting) return;
+    let message = null;
+    if (needsLocation && !state.location) {
+      message = '地図をタップするか、右上の現在地ボタンで地点を選んでください。';
+    } else if (panel.requiresCalc && calcState !== 'ready') {
+      message = CALC_MESSAGE[calcState];
+    }
+    empty.textContent = message ?? '';
+    empty.hidden = !message;
+    body.hidden = Boolean(message);
+    if (message) return;
     try {
       panel.update?.(state, ctx, prev);
     } catch (err) {
@@ -61,7 +76,7 @@ export function createPanelRegistry({ container, store, ctx }) {
       section.setAttribute('aria-labelledby', `panel-${panel.id}-title`);
       section.innerHTML = `
         <h2 class="panel__title" id="panel-${panel.id}-title">${icon(panel.icon, 18)}<span>${panel.title}</span></h2>
-        <p class="panel__empty" hidden>地図をタップするか、右上の現在地ボタンで地点を選んでください。</p>
+        <p class="panel__empty" hidden></p>
         <div class="panel__body"></div>`;
       container.appendChild(section);
 
@@ -85,5 +100,13 @@ export function createPanelRegistry({ container, store, ctx }) {
     for (const entry of entries) render(entry, state, prev);
   });
 
-  return { register };
+  // 天文ライブラリの読み込みが終わった（または失敗した）ときに呼ぶ。計算を使うパネルを描き直す
+  function setCalcState(next) {
+    calcState = next;
+    for (const entry of entries) {
+      if (entry.panel.requiresCalc) render(entry, store.get(), null);
+    }
+  }
+
+  return { register, setCalcState };
 }

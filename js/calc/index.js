@@ -1,0 +1,21 @@
+// 計算層の入口です。パネルには ctx.calc として渡されます。
+//
+//   ctx.calc.isReady()       … 天文ライブラリの読み込みが終わったか
+//   ctx.calc.sun.sunDay(...) … 太陽の計算（js/calc/sun.js）
+//   ctx.calc.moon.moonDay(...) … 月の計算（js/calc/moon.js）
+//
+// 天文ライブラリは CDN から読み込むので、少し時間がかかります。
+// 読み込みの間も地図は先に動き、終わったらパネルが描き直されます（js/main.js）。
+
+import { loadAstronomy, isLoaded } from './astro-engine.js';
+import * as sun from './sun.js';
+import * as moon from './moon.js';
+
+export function createCalc(config) {
+  return {
+    ready: () => loadAstronomy(config.cdn.astronomy),
+    isReady: isLoaded,
+    sun,
+    moon,
+  };
+}

@@ -1,0 +1,44 @@
+/* 検証ページの見た目（色・文字は ../../css/theme.css を共用） */
+
+body { background: var(--bg); }
+.wrap { max-width: 960px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 48px; }
+.head h1 { margin: 8px 0 4px; font-size: 24px; }
+.head p { margin: 0 0 16px; }
+.back { font-size: 14px; }
+
+.summary {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 16px;
+}
+.summary small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-sub); }
+.summary.ok { border-color: #3D8B5A; background: rgba(61, 139, 90, 0.12); }
+.summary.ng { border-color: var(--c-red); background: rgba(192, 71, 58, 0.12); }
+
+.rules { margin: 0 0 20px; padding: 4px 16px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
+.rules h2 { font-size: 15px; margin: 10px 0 4px; }
+.rules ul { margin: 0 0 6px; padding-left: 1.2em; }
+
+.group h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 17px; margin: 24px 0 8px; }
+.count { font-size: 13px; padding: 1px 8px; border-radius: 999px; font-weight: 700; }
+.count.ok { background: #3D8B5A; color: #fff; }
+.count.ng { background: var(--c-red); color: #fff; }
+
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--surface-2); font-size: 12px; color: var(--text-sub); }
+td.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+td.mark { font-weight: 700; }
+tr.ok td.mark { color: #2F7A4B; }
+tr.ng td { background: rgba(192, 71, 58, 0.12); }
+tr.ng td.mark { color: var(--c-red); }
+@media (prefers-color-scheme: dark) {
+  tr.ok td.mark { color: #7CC596; }
+}
+
+.foot { margin-top: 32px; font-size: 12px; color: var(--text-sub); }
+.foot a { color: inherit; }
