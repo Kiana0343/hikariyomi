@@ -16,12 +16,25 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 
+  <!-- 表示モード（ライト・ダーク・ナイト）を、画面を描く前に決める（色がちらつかないように）。
+       保存場所の key "hikariyomi" は js/config.js の storage.key、判定は js/ui/theme.js と同じです -->
+  <script>
+    (function () {
+      var t = 'auto';
+      try { t = (JSON.parse(localStorage.getItem('hikariyomi') || '{}').settings || {}).theme || 'auto'; } catch (e) {}
+      if (t !== 'light' && t !== 'dark' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.tone = t === 'light' ? 'light' : 'dark';
+    })();
+  </script>
+
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/figures.css">
   <link rel="stylesheet" href="css/time-control.css">
   <link rel="stylesheet" href="css/overlays.css">
+  <link rel="stylesheet" href="css/search.css">
 
   <script type="module" src="js/main.js"></script>
 </head>
@@ -30,11 +43,8 @@
     <!-- 地図（画面いっぱい） -->
     <div class="map" id="map" aria-label="地図"></div>
 
-    <!-- 左上：サイト名 -->
-    <div class="brand" aria-hidden="false">
-      <img class="brand__logo" src="assets/logo/logo.svg" alt="" width="28" height="28">
-      <span class="brand__name">ヒカリヨミ</span>
-    </div>
+    <!-- 上：ロゴと検索欄（地名・住所・座標、お気に入りの一覧。中身は js/ui/search-box.js が作る） -->
+    <div class="search" id="search"></div>
 
     <!-- 情報のシート（スマホは下から引き出す。PCは右側に固定） -->
     <section class="sheet" id="sheet" aria-label="地点の情報">
@@ -51,6 +61,9 @@
 
     <!-- 短いお知らせ（現在地が取れないときなど） -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ナイトモードのとき、画面全体を赤一色にするフィルター（css/theme.css） -->
+    <div class="night-veil" aria-hidden="true"></div>
 
     <noscript><p class="noscript">このサイトは JavaScript を使います。ブラウザの設定で有効にしてください。</p></noscript>
   </div>

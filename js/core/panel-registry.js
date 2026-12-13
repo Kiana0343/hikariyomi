@@ -48,7 +48,7 @@ export function createPanelRegistry({ container, store, ctx }) {
     const needsLocation = panel.requiresLocation !== false;
     let message = null;
     if (needsLocation && !state.location) {
-      message = '地図をタップするか、右上の現在地ボタンで地点を選んでください。';
+      message = '地図をタップするか、上の検索欄・右上の現在地ボタンで地点を選んでください。';
     } else if (panel.requiresCalc && calcState !== 'ready') {
       message = CALC_MESSAGE[calcState];
     }

@@ -24,9 +24,8 @@
   border-color: var(--c-ink);
   color: var(--c-paper);
 }
-@media (prefers-color-scheme: dark) {
-  .btn--primary { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-ink); }
-}
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+[data-tone="dark"] .btn--primary { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-ink); }
 .btn svg { flex: none; }
 
 /* ===== パネル ===== */
@@ -104,12 +103,12 @@
 .maplibregl-ctrl-group button.map-btn.is-busy svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* 背景地図のメニュー */
-.basemap-menu {
+/* 背景地図・表示モードのメニュー */
+.map-menu {
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  min-width: 168px;
+  min-width: 196px;
   margin: 0;
   padding: 6px;
   border: 1px solid var(--line);
@@ -118,9 +117,9 @@
   color: var(--text);
   font-size: 15px;
 }
-.basemap-menu[hidden] { display: none; }
-.basemap-menu legend { float: left; width: 100%; padding: 4px 8px; font-size: 12px; color: var(--text-sub); }
-.basemap-menu label {
+.map-menu[hidden] { display: none; }
+.map-menu legend { float: left; width: 100%; padding: 4px 8px; font-size: 12px; color: var(--text-sub); }
+.map-menu label {
   clear: both;
   display: flex;
   align-items: center;
@@ -130,8 +129,8 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.basemap-menu label:hover { background: var(--surface-2); }
-.basemap-menu input { accent-color: var(--c-amber); width: 18px; height: 18px; margin: 0; }
+.map-menu label:hover { background: var(--surface-2); }
+.map-menu input { accent-color: var(--c-amber); width: 18px; height: 18px; margin: 0; }
 .map-ctrl-wrap { position: relative; z-index: 3; } /* メニューが下のボタンに隠れないように */
 
 /* 地図の出典表示（常に見えるように） */
@@ -139,6 +138,9 @@
   background: rgba(255, 255, 255, 0.85) !important;
   font-size: 11px;
 }
+[data-tone="dark"] .maplibregl-ctrl-attrib { background: rgba(28, 34, 48, 0.85) !important; color: var(--text-sub); }
+[data-tone="dark"] .maplibregl-ctrl-attrib a { color: var(--text); }
+[data-tone="dark"] .maplibregl-ctrl-scale { background: rgba(28, 34, 48, 0.75); border-color: var(--text-sub); color: var(--text); }
 
 /* 選んだ地点のピン */
 .pin { width: 32px; height: 40px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
@@ -207,9 +209,8 @@
   border: 1px solid var(--line);
 }
 .now__phase[data-phase="golden"] { background: var(--band-golden); border-color: transparent; color: var(--c-ink); }
-@media (prefers-color-scheme: dark) {
-  .now__phase[data-phase="golden"] { color: #fff; }
-}
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+[data-tone="dark"] .now__phase[data-phase="golden"] { color: #fff; }
 .now__phase[data-phase="blue"] { background: var(--band-blue); border-color: transparent; color: #fff; }
 .now__phase[data-phase="nautical"],
 .now__phase[data-phase="astronomical"],

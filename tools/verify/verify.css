@@ -36,9 +36,7 @@ td.mark { font-weight: 700; }
 tr.ok td.mark { color: #2F7A4B; }
 tr.ng td { background: rgba(192, 71, 58, 0.12); }
 tr.ng td.mark { color: var(--c-red); }
-@media (prefers-color-scheme: dark) {
-  tr.ok td.mark { color: #7CC596; }
-}
+[data-tone="dark"] tr.ok td.mark { color: #7CC596; }
 
 .foot { margin-top: 32px; font-size: 12px; color: var(--text-sub); }
 .foot a { color: inherit; }
