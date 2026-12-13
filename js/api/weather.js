@@ -18,6 +18,12 @@
 // 気象業務法への配慮で、標高による補正を切り（elevation=nan）、いちばん近い格子を使います
 // （cell_selection=nearest）。理由は js/config.js の weather.elevation のところに書いています。
 //
+//   fetchPathClouds(points, config, { force })
+//     → Promise<{ points: [{ ...points[i], times, values, sources, used, grid }], fetchedAt, url }>
+//     … 朝焼け・夕焼けの「光の通り道」（日の出・日の入りの方角に 100km・250km 進んだ地点など）の雲。
+//       何地点でも1回の通信で頼む（Open-Meteo は緯度・経度をカンマで並べると、地点ごとの返事を配列で返す）。
+//       項目とモデルは config.glow.pathHourly・pathModels
+//
 // 複数のモデルを頼むと、返事の項目名の後ろにモデル名が付きます（例：temperature_2m_jma_seamless）。
 // モデルが1つのときは付かないので、両方の形に対応しています。
 
@@ -48,9 +54,9 @@ export async function fetchHourlyWeather(location, config, { force = false } = {
   return { ...normalize(body, config), url, fetchedAt: new Date(fetchedAt(url) ?? Date.now()) };
 }
 
-// 返事の JSON を、モデルをまとめた形に直す
-export function normalize(body, config) {
-  const { models, hourly: names } = config.weather;
+// 返事の JSON を、モデルをまとめた形に直す。
+// models・names を渡すと、config.weather の代わりにそれを使う（光の通り道の雲など、別の頼み方をしたとき）
+export function normalize(body, config, { models = config.weather.models, names = config.weather.hourly } = {}) {
   const h = body?.hourly;
   if (!h || !Array.isArray(h.time)) throw new Error('天気のデータの形が想定と違います');
   const times = h.time.map((t) => new Date(typeof t === 'number' ? t * 1000 : t));
@@ -87,5 +93,41 @@ export function normalize(body, config) {
     sources,
     used,
     grid: { lat: body.latitude, lon: body.longitude, elevation: body.elevation },
+  };
+}
+
+// ===== 光の通り道の雲（朝焼け・夕焼けの目安に使う） =====
+export function pathCloudUrl(points, config) {
+  const w = config.weather;
+  const g = config.glow;
+  const d = g.pathCoordDigits;
+  const params = new URLSearchParams({
+    latitude: points.map((p) => p.lat.toFixed(d)).join(','),
+    longitude: points.map((p) => p.lon.toFixed(d)).join(','),
+    hourly: g.pathHourly.join(','),
+    models: g.pathModels.join(','),
+    elevation: w.elevation,
+    cell_selection: w.cellSelection,
+    timezone: config.timeZone,
+    timeformat: 'unixtime',
+    past_days: String(w.pastDays),
+    forecast_days: String(w.forecastDays),
+  });
+  return `${w.url}?${params}`;
+}
+
+export async function fetchPathClouds(points, config, { force = false } = {}) {
+  if (!points?.length) throw new Error('地点がありません');
+  const url = pathCloudUrl(points, config);
+  if (force) forget(url);
+  const body = await getJson(url, { cacheMin: config.weather.cacheMin, timeoutSec: config.weather.timeoutSec });
+  // 1地点だけのときは配列でなく1つの返事になる
+  const list = Array.isArray(body) ? body : [body];
+  if (list.length !== points.length) throw new Error('光の通り道の雲：返事の地点の数が合いません');
+  const opts = { models: config.glow.pathModels, names: config.glow.pathHourly };
+  return {
+    points: points.map((p, i) => ({ ...p, ...normalize(list[i], config, opts) })),
+    url,
+    fetchedAt: new Date(fetchedAt(url) ?? Date.now()),
   };
 }
