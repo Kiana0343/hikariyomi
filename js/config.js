@@ -105,12 +105,23 @@ export const CONFIG = {
       'visibility', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
       'relative_humidity_2m', 'dew_point_2m', 'is_day',
     ],
+    // 気象業務法への配慮（気象庁Q&A：GPVは「そのまま」なら表示してよいが、高度による補正や
+    // 空間内挿をした値を「特定地点の予報」として出すと独自の予報＝許可が必要）。
+    // そこで Open-Meteo の加工を切り、いちばん近い格子の計算値をそのまま受け取る。
+    elevation: 'nan', // 'nan' ＝ 標高による補正（ダウンスケーリング）をしない。格子の平均の高さの値になる
+    cellSelection: 'nearest', // いちばん近い格子を使う（既定の 'land' は標高の近い陸の格子を探す）
+    // 画面に出す注意書きと、気象庁の公式の予報・警報へのリンク
+    notice: '数値予報モデル（気象庁ほか）の計算値をそのまま表示しています。大きな誤差を含むことがあります。気象庁が発表する天気予報ではありません。お出かけの判断や防災には、気象庁の天気予報・警報をご確認ください。',
+    officialLinks: [
+      { label: '気象庁の天気予報', url: 'https://www.jma.go.jp/bosai/forecast/' },
+      { label: '気象庁の警報・注意報', url: 'https://www.jma.go.jp/bosai/warning/' },
+    ],
     windSpeedUnit: 'ms', // 風速は m/s
     pastDays: 1, // 昨日のぶんも取る（日付を1日戻しても見られるように）
     forecastDays: 11, // 気象庁モデル（GSM）が出している日数
     cacheMin: 30, // 同じ地点はこの分数のあいだ取り直さない
     timeoutSec: 15, // この秒数で返事がなければあきらめる
-    coordDigits: 2, // 地点をこの桁（小数点以下。2桁 ≒ 1km）に丸めて問い合わせる。近くを選び直しても同じ予報を使い回す
+    coordDigits: 2, // 地点をこの桁（小数点以下。2桁 ≒ 1km）に丸めて問い合わせる。近くを選び直しても同じ計算値を使い回す
     // 判定のしきい値（js/calc/weather.js）
     visibility: { fogM: 1000, mistM: 5000, clearM: 20000 }, // 霧 / もや・霞み / よく見える
     wind: { calmMs: 2, breezyMs: 5, strongMs: 10 }, // 弱い / やや強い / 強い（三脚の注意はフェーズ2）
@@ -244,7 +255,7 @@ export const CONFIG = {
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
     {
       name: 'Weather data by Open-Meteo.com',
-      by: '天気（気象庁モデルほか）。非商用の無料枠で利用',
+      by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',
       url: 'https://open-meteo.com/',
       license: { label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
     },
