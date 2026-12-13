@@ -6,7 +6,9 @@ export function renderCredits(el, config) {
   const items = config.credits
     .map(
       (c) =>
-        `<li><a href="${c.url}" target="_blank" rel="noopener">${c.name}</a>　${c.by}</li>`,
+        `<li><a href="${c.url}" target="_blank" rel="noopener">${c.name}</a>　${c.by}${
+          c.license ? `（<a href="${c.license.url}" target="_blank" rel="noopener">${c.license.label}</a>）` : ''
+        }</li>`,
     )
     .join('');
   el.innerHTML = `

@@ -5,6 +5,7 @@
 //   ctx.calc.moon.moonDay(...) … 月の計算（js/calc/moon.js）
 //   ctx.calc.light.lightPhases(...) … 1日の光の区分（夜→薄明→ブルー→ゴールデン→昼。js/calc/light-phases.js）
 //   ctx.calc.geo.destination(...) … 地図の上の距離と方位（js/calc/geo.js。天文ライブラリなしで使える）
+//   ctx.calc.weather.weatherKind(...) … 天気の値の読み取り（天気コードの呼び名、視程・風の区分など。js/calc/weather.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
 // 読み込みの間も地図は先に動き、終わったらパネルが描き直されます（js/main.js）。
@@ -14,6 +15,7 @@ import * as sun from './sun.js';
 import * as moon from './moon.js';
 import * as light from './light-phases.js';
 import * as geo from './geo.js';
+import * as weather from './weather.js';
 
 export function createCalc(config) {
   return {
@@ -23,5 +25,6 @@ export function createCalc(config) {
     moon,
     light,
     geo,
+    weather,
   };
 }
