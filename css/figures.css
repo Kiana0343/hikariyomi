@@ -206,3 +206,85 @@
 .cd-frame { fill: none; stroke: var(--line); stroke-width: 1; }
 .cd-grid { stroke: rgba(127, 127, 127, 0.35); stroke-width: 0.6; stroke-dasharray: 2 3; }
 .cd-label { fill: var(--text-sub); font-size: 9.5px; font-weight: 700; }
+
+/* ===== 撮影判断の目安（フェーズ2）の段階の色 =====
+   朝焼け・夕焼けの期待度：poor（ほぼない）→ fair（低め）→ good（やや高い）→ high（高い）
+   撮影の注意：low（心配は小さい）→ mid（注意）→ high（要注意） */
+:root {
+  --gl-poor: #DDD7CB;
+  --gl-fair: #EFD9AE;
+  --gl-good: #E8B460;
+  --gl-high: #D9773A;
+  --lv-low: #E7E2D7;
+  --lv-mid: #EBC074;
+  --lv-high: #C0473A;
+  /* 朝焼け・夕焼けの図 */
+  --gf-sky-top: #3E5276;
+  --gf-sky-mid: #8FA3C0;
+  --gf-sky-low-poor: #C9CCD1;
+  --gf-sky-low-fair: #E7CDA0;
+  --gf-sky-low-good: #EEB16A;
+  --gf-sky-low-high: #E58C55;
+  --gf-lit: #F2A15A;
+  --gf-warm: #E6C9A0;
+  --gf-dim: #9AA0AA;
+  --gf-low: #5E6573;
+  --gf-ground: #4A4F5C;
+}
+/* ダークモード（data-tone="dark"。js/ui/theme.js が付ける） */
+:root[data-tone="dark"] {
+  --gl-poor: #343C4E;
+  --gl-fair: #6B5A36;
+  --gl-good: #A8741E;
+  --gl-high: #C0602A;
+  --lv-low: #2C3444;
+  --lv-mid: #9A7420;
+  --lv-high: #B4473B;
+  --gf-sky-top: #121725;
+  --gf-sky-mid: #2B3A57;
+  --gf-sky-low-poor: #4A5163;
+  --gf-sky-low-fair: #6E5C42;
+  --gf-sky-low-good: #9A6A35;
+  --gf-sky-low-high: #A9562F;
+  --gf-lit: #E0874A;
+  --gf-warm: #9C8466;
+  --gf-dim: #6F7685;
+  --gf-low: #3B4150;
+  --gf-ground: #0E1219;
+}
+
+/* 朝焼け・夕焼けの図（js/ui/glow-figure.js） */
+.gf-svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.gf-sky-top { stop-color: var(--gf-sky-top); }
+.gf-sky-mid { stop-color: var(--gf-sky-mid); }
+.gf-sky-low--poor { stop-color: var(--gf-sky-low-poor); }
+.gf-sky-low--fair { stop-color: var(--gf-sky-low-fair); }
+.gf-sky-low--good { stop-color: var(--gf-sky-low-good); }
+.gf-sky-low--high { stop-color: var(--gf-sky-low-high); }
+.gf-sun { fill: var(--c-amber); stroke: #B07614; stroke-width: 1; }
+.gf-ray { stroke: var(--c-amber); stroke-width: 2.2; stroke-linecap: round; }
+.gf-ray.is-blocked { stroke-dasharray: 3 4; opacity: 0.55; stroke-width: 1.4; }
+.gf-high { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.gf-high.gf-lit { stroke: var(--gf-lit); }
+.gf-high.gf-warm { stroke: var(--gf-warm); }
+.gf-high.gf-dim { stroke: var(--gf-dim); }
+.gf-mid ellipse { stroke: rgba(28, 34, 48, 0.35); stroke-width: 0.6; }
+.gf-mid.gf-lit ellipse { fill: var(--gf-lit); }
+.gf-mid.gf-warm ellipse { fill: var(--gf-warm); }
+.gf-mid.gf-dim ellipse { fill: var(--gf-dim); }
+.gf-low { fill: var(--gf-low); stroke: rgba(28, 34, 48, 0.5); stroke-width: 0.7; stroke-linejoin: round; }
+.gf-ground { fill: var(--gf-ground); }
+.gf-tripod { stroke: #F3EEE4; stroke-width: 1.2; stroke-linecap: round; }
+.gf-camera { fill: #F3EEE4; }
+.gf-km { fill: #F3EEE4; font-size: 9.5px; font-weight: 600; }
+.gf-pct { fill: #FFFFFF; font-size: 10px; font-weight: 700; font-family: var(--font-num); paint-order: stroke; stroke: rgba(28, 34, 48, 0.55); stroke-width: 2.5px; }
+.gf-dir { fill: #FFFFFF; font-size: 11px; font-weight: 700; paint-order: stroke; stroke: rgba(28, 34, 48, 0.45); stroke-width: 2.5px; }
+
+/* 1日の時間帯の帯（js/ui/hint-strip.js） */
+.hs-bg { fill: var(--surface-2); }
+.hs-lv--low { fill: var(--lv-low); }
+.hs-lv--mid { fill: var(--lv-mid); }
+.hs-lv--high { fill: var(--lv-high); }
+.sw.lv-low { background: var(--lv-low); border: 1px solid var(--line); }
+.sw.lv-mid { background: var(--lv-mid); }
+.sw.lv-high { background: var(--lv-high); }

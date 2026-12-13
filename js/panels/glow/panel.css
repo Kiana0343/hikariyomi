@@ -1,0 +1,141 @@
+/* 朝焼け・夕焼けパネルの見た目（段階の色・図の色は css/figures.css の --gl-… と --gf-…） */
+
+.gl-status { margin: 0 0 8px; font-size: 15px; color: var(--text-sub); }
+.gl-status.is-error { color: var(--c-red); }
+.gl-main[hidden], .gl-status[hidden], .gl-event__body[hidden], .gl-event__none[hidden] { display: none; }
+
+/* 朝・夕のそれぞれ。カードにはせず、細い線で区切る */
+.gl-event + .gl-event { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.gl-event__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gl-event__head svg { color: var(--accent-text); flex: none; }
+.gl-event__title { font-size: 17px; font-weight: 700; }
+.gl-event__time { margin-left: auto; font-size: 13px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.gl-event__none { margin: 0; font-size: 14px; color: var(--text-sub); }
+
+/* 期待度：4本の棒のメーター（電波の強さの表示のように、右ほど高い） */
+.gl-level { display: flex; align-items: flex-end; gap: 12px; margin: 2px 0 8px; }
+.gl-meter { display: inline-flex; align-items: flex-end; gap: 3px; height: 30px; }
+.gl-meter i { display: block; width: 9px; border-radius: 2px; background: var(--line); }
+.gl-meter i:nth-child(1) { height: 30%; }
+.gl-meter i:nth-child(2) { height: 55%; }
+.gl-meter i:nth-child(3) { height: 78%; }
+.gl-meter i:nth-child(4) { height: 100%; }
+.gl-event[data-level="poor"] .gl-meter i.is-on { background: var(--text-sub); }
+.gl-event[data-level="fair"] .gl-meter i.is-on { background: var(--gl-fair); }
+.gl-event[data-level="good"] .gl-meter i.is-on { background: var(--gl-good); }
+.gl-event[data-level="high"] .gl-meter i.is-on { background: var(--gl-high); }
+.gl-level__text { display: flex; flex-direction: column; line-height: 1.25; }
+.gl-level__text small { font-size: 11px; color: var(--text-sub); }
+.gl-level__text b { font-size: 20px; }
+.gl-event[data-level="high"] .gl-level__text b { color: var(--gl-high); }
+.gl-event[data-level="good"] .gl-level__text b { color: var(--accent-text); }
+.gl-level__score { margin-left: auto; font-size: 12px; color: var(--text-sub); font-family: var(--font-num); }
+
+.gl-fig { margin: 6px 0 8px; }
+.gl-fig svg { border-radius: var(--radius-sm); }
+
+/* 根拠の一覧：左に「焼けやすい／焼けにくい」の札、右に項目・値・説明 */
+.gl-reasons { margin: 0; padding: 0; list-style: none; }
+.gl-reasons li {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gl-reasons li:last-child { border-bottom: 0; }
+.gl-eff {
+  align-self: start;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background: var(--surface-2);
+  color: var(--text-sub);
+  border: 1px solid var(--line);
+}
+.gl-reasons li[data-effect="2"] .gl-eff,
+.gl-reasons li[data-effect="1"] .gl-eff { background: var(--gl-good); border-color: transparent; color: var(--c-ink); }
+.gl-reasons li[data-effect="1"] .gl-eff { background: var(--gl-fair); }
+.gl-reasons li[data-effect="-1"] .gl-eff,
+.gl-reasons li[data-effect="-2"] .gl-eff { background: transparent; border-color: var(--text-sub); color: var(--text); }
+.gl-reasons li[data-effect="-2"] .gl-eff { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-paper); }
+[data-tone="dark"] .gl-reasons li[data-effect="1"] .gl-eff,
+[data-tone="dark"] .gl-reasons li[data-effect="2"] .gl-eff { color: #fff; }
+[data-tone="dark"] .gl-reasons li[data-effect="-2"] .gl-eff { background: #0E1219; border-color: #0E1219; color: var(--text); }
+.gl-reason { display: flex; flex-wrap: wrap; column-gap: 8px; min-width: 0; }
+.gl-reason b { font-weight: 700; }
+.gl-reason__value { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.gl-reason__text { flex-basis: 100%; }
+
+/* この先の一覧：横にスクロール。左の「朝・夕」の列は固定 */
+.gl-outlook-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overscroll-behavior-x: contain;
+}
+.gl-outlook { border-collapse: separate; border-spacing: 0; font-size: 12px; white-space: nowrap; }
+.gl-outlook th, .gl-outlook td { min-width: 52px; padding: 3px; text-align: center; border-bottom: 1px solid var(--line); }
+.gl-outlook tbody tr:last-child > * { border-bottom: 0; }
+.gl-outlook thead th { background: var(--surface-2); font-family: var(--font-num); font-weight: 700; font-size: 13px; line-height: 1.3; }
+.gl-outlook thead th small { display: block; font-family: var(--font); font-weight: 400; font-size: 10px; color: var(--text-sub); }
+.gl-outlook thead th.is-sun small { color: var(--c-red); }
+.gl-outlook thead th.is-sat small { color: var(--c-dusk); }
+.gl-outlook tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 46px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  color: var(--text-sub);
+  font-weight: 700;
+}
+.gl-outlook tbody th svg { vertical-align: -3px; margin-right: 2px; color: var(--accent-text); }
+.gl-outlook .gl-corner { position: sticky; left: 0; z-index: 2; border-right: 1px solid var(--line); }
+.gl-cell button {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.gl-cell button[data-level="poor"] { background: var(--gl-poor); color: var(--text-sub); }
+.gl-cell button[data-level="fair"] { background: var(--gl-fair); }
+.gl-cell button[data-level="good"] { background: var(--gl-good); }
+.gl-cell button[data-level="high"] { background: var(--gl-high); color: #fff; }
+[data-tone="dark"] .gl-cell button { color: #fff; }
+[data-tone="dark"] .gl-cell button[data-level="poor"] { color: var(--text-sub); }
+.gl-cell__none { color: var(--text-sub); }
+/* 表示中の日の列 */
+.gl-outlook .is-sel { box-shadow: inset 1px 0 0 var(--c-red), inset -1px 0 0 var(--c-red); }
+.gl-outlook thead .is-sel { color: var(--c-red); box-shadow: inset 1px 0 0 var(--c-red), inset -1px 0 0 var(--c-red), inset 0 2px 0 var(--c-red); }
+
+.gl-foot { margin-top: 10px; }
+.gl-foot a { color: inherit; }
+.gl-notice { color: var(--text); }
