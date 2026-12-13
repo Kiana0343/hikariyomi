@@ -1,30 +1,31 @@
-// 地図の右上に置く自作ボタン（背景地図の切り替え・現在地）。
+// 地図の右上に置く自作ボタン（背景地図の切り替え・表示モード・現在地）。
 // MapLibre の「コントロール」の形（onAdd / onRemove）で作ります。
 
 import { icon } from '../ui/icons.js';
 
-// 背景地図の切り替えボタンとメニュー
-export class BasemapControl {
-  constructor({ config, store }) {
-    this.config = config;
-    this.store = store;
+// ボタンを押すと選択肢のメニューが開くコントロール（背景地図・表示モードで共通）
+//   options: [{ id, label, note? }]、get(): 今の id、set(id): 選んだとき
+class MenuControl {
+  constructor({ id, title, iconName, options, get, set }) {
+    Object.assign(this, { id, title, iconName, options, get, set });
   }
 
   onAdd() {
     const wrap = document.createElement('div');
-    wrap.className = 'maplibregl-ctrl map-ctrl-wrap';
-    const options = this.config.basemaps
+    wrap.className = `maplibregl-ctrl map-ctrl-wrap map-ctrl-wrap--${this.id}`;
+    const menuId = `${this.id}-menu`;
+    const options = this.options
       .map(
-        (b) =>
-          `<label><input type="radio" name="basemap" value="${b.id}">${b.label}</label>`,
+        (o) =>
+          `<label${o.note ? ` title="${o.note}"` : ''}><input type="radio" name="${this.id}" value="${o.id}">${o.label}</label>`,
       )
       .join('');
     wrap.innerHTML = `
       <div class="maplibregl-ctrl-group">
-        <button type="button" class="map-btn" aria-label="背景地図を切り替える" aria-expanded="false" aria-controls="basemap-menu">${icon('layers', 22)}</button>
+        <button type="button" class="map-btn" aria-label="${this.title}を切り替える" aria-expanded="false" aria-controls="${menuId}">${icon(this.iconName, 22)}</button>
       </div>
-      <fieldset class="basemap-menu" id="basemap-menu" hidden>
-        <legend>背景地図</legend>
+      <fieldset class="map-menu" id="${menuId}" hidden>
+        <legend>${this.title}</legend>
         ${options}
       </fieldset>`;
 
@@ -32,9 +33,7 @@ export class BasemapControl {
     const menu = wrap.querySelector('fieldset');
 
     const sync = () => {
-      for (const input of menu.querySelectorAll('input')) {
-        input.checked = input.value === this.store.get().basemap;
-      }
+      for (const input of menu.querySelectorAll('input')) input.checked = input.value === this.get();
     };
     const open = (yes) => {
       menu.hidden = !yes;
@@ -44,7 +43,7 @@ export class BasemapControl {
 
     button.addEventListener('click', () => open(menu.hidden));
     menu.addEventListener('change', (e) => {
-      this.store.set({ basemap: e.target.value });
+      this.set(e.target.value);
       open(false);
     });
     // メニューの外をタップしたら閉じる
@@ -60,6 +59,34 @@ export class BasemapControl {
   onRemove() {
     document.removeEventListener('pointerdown', this.onDocClick);
     this.wrap.remove();
+  }
+}
+
+// 背景地図の切り替え
+export class BasemapControl extends MenuControl {
+  constructor({ config, store }) {
+    super({
+      id: 'basemap',
+      title: '背景地図',
+      iconName: 'layers',
+      options: config.basemaps.map((b) => ({ id: b.id, label: b.label })),
+      get: () => store.get().basemap,
+      set: (id) => store.set({ basemap: id }),
+    });
+  }
+}
+
+// 表示モード（自動・ライト・ダーク・ナイト）の切り替え
+export class ThemeControl extends MenuControl {
+  constructor({ config, store }) {
+    super({
+      id: 'theme',
+      title: '表示モード',
+      iconName: 'contrast',
+      options: config.theme.options,
+      get: () => store.get().theme,
+      set: (id) => store.set({ theme: id }),
+    });
   }
 }
 

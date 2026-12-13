@@ -17,21 +17,20 @@
   --moon-dark: #2A3142;
   --moon-lit: #F1E4C3;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --band-night: #0E1219;
-    --band-astro: #1B2233;
-    --band-nautical: #283652;
-    --band-civil: #334769;
-    --band-blue: #3F5A80;
-    --band-golden: #8A6420;
-    --band-day: #3A4256;
-    --band-below: rgba(0, 0, 0, 0.28);
-    --curve: #EDE8DE;
-    --curve-below: #A3A9B5;
-    --moon-line: #8FA9CF;
-    --moon-dark: #10141C;
-  }
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+:root[data-tone="dark"] {
+  --band-night: #0E1219;
+  --band-astro: #1B2233;
+  --band-nautical: #283652;
+  --band-civil: #334769;
+  --band-blue: #3F5A80;
+  --band-golden: #8A6420;
+  --band-day: #3A4256;
+  --band-below: rgba(0, 0, 0, 0.28);
+  --curve: #EDE8DE;
+  --curve-below: #A3A9B5;
+  --moon-line: #8FA9CF;
+  --moon-dark: #10141C;
 }
 
 /* 色見本（凡例の四角） */
@@ -94,9 +93,8 @@
 .moon-dark { fill: var(--moon-dark); }
 .moon-lit { fill: var(--moon-lit); }
 .moon-edge { fill: none; stroke: rgba(127, 127, 127, 0.55); stroke-width: 1; }
-@media (prefers-color-scheme: dark) {
-  .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
-}
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+[data-tone="dark"] .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 
 /* ===== 光の色帯（js/ui/light-band.js） ===== */
 .lb-svg { display: block; width: 100%; height: auto; font-family: var(--font); overflow: visible; }
@@ -119,10 +117,10 @@
 .lb-now-halo { stroke: var(--surface); stroke-width: 4; stroke-linecap: round; }
 .lb-now { stroke: var(--c-red); stroke-width: 2; stroke-linecap: round; }
 .lb-now-dot { fill: var(--c-red); stroke: var(--surface); stroke-width: 1.2; }
-@media (prefers-color-scheme: dark) {
-  .lb-seg-label.k-golden, .lb-seg-label.k-day { fill: #FFFFFF; }
-  .lb-marker { stroke: var(--surface); }
-}
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+[data-tone="dark"] .lb-seg-label.k-golden,
+[data-tone="dark"] .lb-seg-label.k-day { fill: #FFFFFF; }
+[data-tone="dark"] .lb-marker { stroke: var(--surface); }
 
 /* ===== 天気のアイコン（js/ui/weather-icons.js） ===== */
 :root {
@@ -146,26 +144,25 @@
   --cd-mid: #6E7584;
   --cd-low: #444B58;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wx-cloud: #A9AFBA;
-    --wx-cloud-back: #7C8392;
-    --wx-cloud-dark: #687080;
-    --wx-cloud-edge: #2A3142;
-    --wx-rain: #8FA9CF;
-    --wx-snow: #C5D3E8;
-    --cloud-fill: #A9AFBA;
-    --cloud-high: #8C9BB3;
-    --cloud-mid: #8A909C;
-    --cloud-low: #6C7380;
-    --sky-top: #1E2738;
-    --sky-bottom: #283247;
-    --ground: #3A4256;
-    --rain-bar: #8FA9CF;
-    --cd-high: #9DB0CF;
-    --cd-mid: #B7BDC8;
-    --cd-low: #E3E6EC;
-  }
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+:root[data-tone="dark"] {
+  --wx-cloud: #A9AFBA;
+  --wx-cloud-back: #7C8392;
+  --wx-cloud-dark: #687080;
+  --wx-cloud-edge: #2A3142;
+  --wx-rain: #8FA9CF;
+  --wx-snow: #C5D3E8;
+  --cloud-fill: #A9AFBA;
+  --cloud-high: #8C9BB3;
+  --cloud-mid: #8A909C;
+  --cloud-low: #6C7380;
+  --sky-top: #1E2738;
+  --sky-bottom: #283247;
+  --ground: #3A4256;
+  --rain-bar: #8FA9CF;
+  --cd-high: #9DB0CF;
+  --cd-mid: #B7BDC8;
+  --cd-low: #E3E6EC;
 }
 .wx-icon { display: block; flex: none; overflow: visible; }
 .wx-sun { fill: var(--c-amber); stroke: #B07614; stroke-width: 0.8; }

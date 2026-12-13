@@ -144,10 +144,9 @@
 }
 .tc-scale span { position: absolute; top: 0; transform: translateX(-50%); }
 
-@media (prefers-color-scheme: dark) {
-  .tc-slider__thumb { background: var(--c-amber); box-shadow: 0 0 0 1px var(--c-amber), 0 1px 4px rgba(0, 0, 0, 0.5); }
-  .tc-now.is-active { color: var(--c-ink); }
-}
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+[data-tone="dark"] .tc-slider__thumb { background: var(--c-amber); box-shadow: 0 0 0 1px var(--c-amber), 0 1px 4px rgba(0, 0, 0, 0.5); }
+[data-tone="dark"] .tc-now.is-active { color: var(--c-ink); }
 
 /* PC：シートの上に余白を取る */
 @media (min-width: 900px) {

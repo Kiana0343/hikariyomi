@@ -12,26 +12,6 @@
   inset: 0;
 }
 
-/* 左上のサイト名 */
-.brand {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  left: calc(env(safe-area-inset-left) + 10px);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-}
-.brand__logo { width: 28px; height: 28px; display: block; }
-
 /* ===== シート（スマホ：下から引き出す） =====
    --sheet-visible（見えている高さ）は js/ui/bottom-sheet.js が書き換えます */
 .sheet {

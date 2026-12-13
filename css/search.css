@@ -1,0 +1,142 @@
+/* 画面上の検索欄と、検索結果・お気に入りの一覧（js/ui/search-box.js） */
+
+.search {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: calc(env(safe-area-inset-left) + 10px);
+  /* 右上の地図のボタン（幅 44px）にかぶらないように */
+  right: calc(env(safe-area-inset-right) + 10px + var(--tap) + 10px);
+  z-index: 6; /* シート（4）より上：一覧がシートに隠れないように */
+  max-width: 420px;
+}
+
+.search__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--tap);
+  margin: 0;
+  padding: 0 4px 0 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(28, 34, 48, 0.12);
+}
+.search.is-open .search__bar { border-color: var(--focus); }
+.search__logo { width: 26px; height: 26px; display: block; flex: none; }
+/* サイト名は広い画面だけ（スマホは検索欄を広く使う） */
+.search__brand { display: none; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+.search__field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 100%; cursor: text; }
+.search__icon { display: flex; color: var(--text-sub); flex: none; }
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px 未満だと iPhone が入力のたびに拡大してしまう */
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search__input::placeholder { color: var(--text-sub); opacity: 1; }
+.search__input::-webkit-search-cancel-button { display: none; }
+.search__close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+.search__close[hidden] { display: none; }
+
+/* 一覧 */
+.search__panel {
+  margin-top: 6px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(28, 34, 48, 0.16);
+  padding: 4px 0;
+}
+.search__panel[hidden] { display: none; }
+.search__status { margin: 6px 14px; font-size: 13px; color: var(--text-sub); }
+.search__status[hidden] { display: none; }
+.search__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 14px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.04em;
+}
+.search__heading svg { color: var(--accent-text); }
+.search__favs[hidden] { display: none; }
+.search__empty { margin: 4px 14px 8px; font-size: 13px; color: var(--text-sub); }
+.search__empty[hidden] { display: none; }
+.search__list { margin: 0; padding: 0; list-style: none; }
+.search__item { display: flex; align-items: stretch; }
+.search__item + .search__item { border-top: 1px solid var(--line); }
+.search__pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.search__pick:hover, .search__pick:focus-visible { background: var(--surface-2); }
+.search__item-icon { display: flex; flex: none; color: var(--text-sub); }
+.search__item.is-fav .search__item-icon { color: var(--accent); }
+.search__item-text { display: flex; flex-direction: column; min-width: 0; }
+.search__item-name { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.search__item-sub { font-size: 12px; color: var(--text-sub); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search__item-sub:empty { display: none; }
+.search__del {
+  flex: none;
+  min-width: var(--tap);
+  padding: 0 8px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.search__del.is-armed { background: var(--c-red); color: #FFFFFF; }
+.search__credit { margin: 6px 14px 4px; font-size: 11px; color: var(--text-sub); }
+.search__credit a { color: inherit; }
+
+/* PC：サイト名も出す。地図の部分（右のシートを除く）の左上に置く */
+@media (min-width: 900px) {
+  .search { right: auto; width: 400px; }
+  .search__brand { display: inline; }
+  .search__field { border-left: 1px solid var(--line); padding-left: 8px; }
+}

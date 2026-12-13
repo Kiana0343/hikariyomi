@@ -1,6 +1,11 @@
 /* 色と文字の決まりごと。
    色の元の値（--c-ink など）は js/config.js の palette から起動時に書き込まれます。
-   ここでは「背景」「文字」などの役割ごとに、どの色を使うかだけを決めます。 */
+   ここでは「背景」「文字」などの役割ごとに、どの色を使うかだけを決めます。
+
+   表示モードは <html> の印で切り替えます（js/ui/theme.js と index.html の最初のスクリプトが付ける）：
+     data-tone="light" / "dark" … 明るい色 / 暗い色（ダークとナイトはどちらも "dark"）
+     data-theme="night"         … ナイトだけ：暗い色の上に、画面全体を赤一色にするフィルター（.night-veil）を重ねる
+   各ファイルでダーク用の色を足すときは、[data-tone="dark"] を前に付けて書きます。 */
 
 :root {
   /* 役割ごとの色：明るい画面 */
@@ -24,22 +29,41 @@
   --radius-sm: 6px;
   --tap: 44px; /* 指で押しやすい最小の大きさ */
 
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-/* 端末がダークモードのとき */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161F;
-    --surface: var(--c-ink);
-    --surface-2: #232A3A;
-    --text: #EDE8DE;
-    --text-sub: #A3A9B5;
-    --line: #313949;
-    --accent: var(--c-amber);
-    --accent-text: var(--c-amber);
-  }
+/* ダークモード・ナイトモード（data-tone="dark"。js/ui/theme.js が付ける） */
+:root[data-tone="dark"] {
+  --bg: #12161F;
+  --surface: var(--c-ink);
+  --surface-2: #232A3A;
+  --text: #EDE8DE;
+  --text-sub: #A3A9B5;
+  --line: #313949;
+  --accent: var(--c-amber);
+  --accent-text: var(--c-amber);
+  color-scheme: dark; /* 日付・時刻の選ぶ画面や入力欄も暗い色に */
 }
+
+/* ===== ナイトモード：画面全体を赤一色に =====
+   下にあるもの（地図・航空写真・図・文字）の色に、赤だけを残す色を「乗算」で重ねます。
+   明るいところは赤く、暗いところは黒のまま残るので、緑や青の光が目に入りません。
+   赤の明るさは --night-red で調整できます（暗くしたいときは数字を小さく）。 */
+:root { --night-red: rgb(205, 0, 0); }
+.night-veil { display: none; }
+[data-theme="night"] .night-veil {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--night-red);
+  mix-blend-mode: multiply;
+  pointer-events: none; /* 下の地図やボタンはそのまま押せる */
+}
+[data-theme="night"] body { background: #000; }
+/* ナイト：大きく明るい塗りつぶしは、目がまぶしくないよう線だけにする（:root を付けて、各ファイルのダーク用の指定より強くする） */
+:root[data-theme="night"] .btn--primary { background: transparent; border-color: var(--accent); color: var(--accent-text); }
+:root[data-theme="night"] .tc-now.is-active { background: transparent; color: var(--accent-text); border-width: 2px; }
 
 *, *::before, *::after { box-sizing: border-box; }
 

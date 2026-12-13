@@ -2,9 +2,11 @@
 //   - MapLibre GL JS を CDN から読み込む
 //   - 地図をタップしたら、その場所を「地点」として store に書き込む
 //   - store の地点・背景地図が変わったら、ピンと背景地図を更新する
+//   - 地図のタップ以外（検索・お気に入り・現在地・共有URL）で地点が変わったら、その場所へ地図を動かす
+//   - 表示モード（appearance）が変わったら、背景地図の明るさ・色を変える
 
-import { buildStyle, setBasemap } from './basemaps.js';
-import { BasemapControl, LocateControl } from './controls.js';
+import { buildStyle, setBasemap, setBasemapAppearance } from './basemaps.js';
+import { BasemapControl, LocateControl, ThemeControl } from './controls.js';
 import { pinSvg } from '../ui/icons.js';
 import { changed } from '../core/store.js';
 
@@ -16,14 +18,21 @@ function loadCss(href) {
   document.head.appendChild(link);
 }
 
-export async function createMapView({ container, config, store, toast, coveredHeight }) {
+// 地図を動かさない地点の選び方（地図をタップしたときは、その場所が既に見えているので動かさない）
+const STAY_SOURCES = new Set(['tap']);
+
+export async function createMapView({ container, config, store, toast, coveredHeight, initialZoom }) {
   loadCss(config.cdn.maplibreCss);
   const ml = await import(config.cdn.maplibreJs);
 
-  const { lat, lon, zoom } = config.defaultView;
+  // 最初の表示：地点が決まっていれば（共有URL・前回の地点）そこを、なければ既定の場所
+  const start = store.get().location;
+  const lat = start?.lat ?? config.defaultView.lat;
+  const lon = start?.lon ?? config.defaultView.lon;
+  const zoom = initialZoom ?? (start ? config.geocode.flyToZoom : config.defaultView.zoom);
   const map = new ml.Map({
     container,
-    style: buildStyle(config, store.get().basemap),
+    style: buildStyle(config, store.get().basemap, store.get().appearance),
     center: [lon, lat],
     zoom,
     maxZoom: 18,
@@ -37,18 +46,12 @@ export async function createMapView({ container, config, store, toast, coveredHe
   map.addControl(new BasemapControl({ config, store }), 'top-right');
   map.addControl(
     new LocateControl({
-      onLocate: ({ lat, lon }) => {
-        store.set({ location: { lat, lon, source: 'gps' } });
-        map.easeTo({
-          center: [lon, lat],
-          zoom: Math.max(map.getZoom(), 14),
-          padding: { top: 0, right: 0, left: 0, bottom: coveredHeight() },
-        });
-      },
+      onLocate: ({ lat, lon }) => store.set({ location: { lat, lon, source: 'gps' } }),
       onError: (msg) => toast(msg, 5000),
     }),
     'top-right',
   );
+  map.addControl(new ThemeControl({ config, store }), 'top-right');
   map.addControl(new ml.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   // ピン（地点が決まるまでは置かない）
@@ -64,11 +67,23 @@ export async function createMapView({ container, config, store, toast, coveredHe
   // store の変化を地図に反映
   const apply = (state, prev) => {
     if (changed(state, prev, 'location')) {
-      if (state.location) pin.setLngLat([state.location.lon, state.location.lat]).addTo(map);
+      const loc = state.location;
+      if (loc) pin.setLngLat([loc.lon, loc.lat]).addTo(map);
       else pin.remove();
+      // 検索・お気に入り・現在地で選んだときは、その場所へ動かす（シートに隠れない位置に）
+      if (loc && prev && !STAY_SOURCES.has(loc.source)) {
+        map.easeTo({
+          center: [loc.lon, loc.lat],
+          zoom: Math.max(map.getZoom(), config.geocode.flyToZoom),
+          padding: { top: 0, right: 0, left: 0, bottom: coveredHeight() },
+        });
+      }
     }
     if (changed(state, prev, 'basemap') && prev) {
       setBasemap(map, config, state.basemap);
+    }
+    if (changed(state, prev, 'appearance') && prev) {
+      setBasemapAppearance(map, config, state.appearance);
     }
   };
   store.subscribe(apply);

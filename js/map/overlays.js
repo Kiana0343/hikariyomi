@@ -21,6 +21,7 @@
 //   ctx.overlays.clear('sun');
 //
 // 線の色・太さは js/config.js の mapOverlay.styles に role の名前で書きます（新しい role はそこに足す）。
+// ダーク・ナイトのときの色は mapOverlay.themeStyles で上書きします（ctx.overlays.setAppearance('dark') で切り替え。main.js が呼ぶ）。
 // 空の図の大きさは画面の大きさで決まり、ズームしても同じ見た目になるように描き直します。
 
 import { destination, greatCircle, metersPerPixel } from '../calc/geo.js';
@@ -37,6 +38,16 @@ export function createOverlays({ config }) {
   let ready = false;
   let frame = 0;
   const markers = new Map(); // 札・印（HTML）の使い回し：key → { marker, el, html }
+  let appearance = 'light';
+
+  // 表示モードに合わせた role ごとの見た目（styles に themeStyles を重ねる）
+  function stylesFor(mode) {
+    let over = opts.themeStyles?.[mode];
+    if (typeof over === 'string') over = opts.themeStyles[over]; // 'dark' のように別のモードを指せる
+    const out = {};
+    for (const [role, s] of Object.entries(opts.styles)) out[role] = { ...s, ...(over?.[role] ?? {}) };
+    return out;
+  }
 
   // ===== パネルから呼ぶ =====
   function set(owner, data) {
@@ -66,7 +77,7 @@ export function createOverlays({ config }) {
 
   function addLayers() {
     map.addSource(SOURCE, { type: 'geojson', data: empty() });
-    const roles = Object.entries(opts.styles);
+    const roles = Object.entries(stylesFor(appearance));
     const below = opts.belowOpacity;
     const opacity = (s) => ['*', s.opacity ?? 1, ['case', ['get', 'below'], below, 1]];
     // ふち取り → 線 → 点 の順に重ねる
@@ -116,6 +127,28 @@ export function createOverlays({ config }) {
           'circle-stroke-opacity': opacity(s),
         },
       });
+    }
+  }
+
+  // 表示モードが変わったら、線の色だけを塗り替える
+  function setAppearance(mode) {
+    appearance = mode;
+    if (!ready) return;
+    for (const [role, s] of Object.entries(stylesFor(mode))) {
+      const paint = (id, name, value) => {
+        if (value != null && map.getLayer(id)) map.setPaintProperty(id, name, value);
+      };
+      if (s.type === 'line') {
+        paint(`ov-${role}-casing`, 'line-color', s.casing);
+        paint(`ov-${role}-solid`, 'line-color', s.color);
+        paint(`ov-${role}-dashed`, 'line-color', s.color);
+        const op = ['*', s.opacity ?? 1, ['case', ['get', 'below'], opts.belowOpacity, 1]];
+        paint(`ov-${role}-solid`, 'line-opacity', op);
+        paint(`ov-${role}-dashed`, 'line-opacity', op);
+      } else if (s.type === 'circle') {
+        paint(`ov-${role}`, 'circle-color', s.color);
+        paint(`ov-${role}`, 'circle-stroke-color', s.stroke ?? s.color);
+      }
     }
   }
 
@@ -277,7 +310,7 @@ export function createOverlays({ config }) {
     }
   }
 
-  return { set, clear, attach };
+  return { set, clear, attach, setAppearance };
 }
 
 function empty() {

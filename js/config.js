@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.5.1',
+  version: '0.6.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -68,6 +68,22 @@ export const CONFIG = {
       'moon-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#44628C' },
       'sun-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#B07614' },
     },
+    // 表示モードごとに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
+    themeStyles: {
+      dark: {
+        'sky-ring': { color: '#EDE8DE', opacity: 0.4 },
+        'sun-riseset': { casing: 'rgba(0,0,0,0.6)' },
+        'sun-path': { casing: 'rgba(0,0,0,0.6)' },
+        'sun-now': { color: '#F0B24E', casing: 'rgba(0,0,0,0.65)' },
+        'moon-riseset': { color: '#8FA9CF', casing: 'rgba(0,0,0,0.6)' },
+        'moon-path': { color: '#8FA9CF', casing: 'rgba(0,0,0,0.6)' },
+        'moon-now': { color: '#A9C0E0', casing: 'rgba(0,0,0,0.65)' },
+        'moon-hour': { color: '#1C2230', stroke: '#A9C0E0' },
+        'sun-hour': { color: '#1C2230', stroke: '#F0B24E' },
+      },
+      // ナイトは赤いフィルターで赤一色になるので、明るさの差で見分けられる色にしておく（ダークと同じ）
+      night: 'dark',
+    },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
     belowOpacity: 0.55, // 地平線の下にあるときの濃さ
   },
@@ -120,6 +136,57 @@ export const CONFIG = {
 
   // 太陽・月の高度グラフの縦軸（度）
   altitudeChart: { min: -24, max: 90, stepMin: 10 },
+
+  // 表示モード（js/ui/theme.js）。auto は端末の設定（ライト／ダーク）に合わせる
+  //   色そのものは css/theme.css（画面）と下の mapTheme（背景地図）・mapOverlay.themeStyles（地図の線）で決めます
+  theme: {
+    default: 'auto',
+    options: [
+      { id: 'auto', label: '自動（端末に合わせる）' },
+      { id: 'light', label: 'ライト' },
+      { id: 'dark', label: 'ダーク' },
+      { id: 'night', label: 'ナイト（赤）', note: '暗い場所で目を慣らしたまま使うための赤一色の画面' },
+    ],
+    // ブラウザの上下の帯の色（<meta name="theme-color">）
+    metaColor: { light: '#F3EEE4', dark: '#12161F', night: '#000000' },
+  },
+
+  // 背景地図の色の調整（MapLibre の raster の見た目。0〜1）。地図に描く太陽・月の線には効きません
+  //   invert: true … 白黒を反転して暗い地図にする（道路や文字の多い地図向け）。色合いは hueRotate で戻す
+  mapTheme: {
+    light: { brightnessMin: 0, brightnessMax: 1, saturation: 0, contrast: 0, hueRotate: 0 },
+    dark: {
+      default: { brightnessMin: 0.92, brightnessMax: 0.12, saturation: -0.35, contrast: 0.05, hueRotate: 180 }, // 地図：反転
+      photo: { brightnessMin: 0, brightnessMax: 0.62, saturation: -0.2, contrast: 0, hueRotate: 0 }, // 航空写真：暗くするだけ
+    },
+    // ナイトは画面全体に赤いフィルター（css/theme.css の .night-veil）を重ねるので、地図はダークより少し暗くするだけ
+    night: {
+      default: { brightnessMin: 0.7, brightnessMax: 0.06, saturation: -1, contrast: 0.1, hueRotate: 0 },
+      photo: { brightnessMin: 0, brightnessMax: 0.45, saturation: -1, contrast: 0, hueRotate: 0 },
+    },
+  },
+
+  // 端末への保存（localStorage。js/core/storage.js）
+  //   key を変えると、それまでの保存内容は読まれなくなります（index.html の最初の小さなスクリプトも同じ key を使います）
+  storage: { key: 'hikariyomi', maxFavorites: 200 },
+
+  // URL で共有するときの項目名（js/core/url-state.js）
+  //   例：?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山
+  //   t は日本時間（timeZone）。「今」を見ているときは付けない
+  urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z' },
+  urlCoordDigits: 5, // URL に入れる緯度・経度の小数点以下の桁（5桁 ≒ 1m）
+
+  // 地名検索（js/api/geocode.js）。提供元はここで差し替え（設計書：個人利用の間は地理院、一般公開の前に見直す）
+  geocode: {
+    provider: 'gsi',
+    gsiUrl: 'https://msearch.gsi.go.jp/address-search/AddressSearch',
+    maxResults: 30,
+    minChars: 1, // この文字数から検索する
+    debounceMs: 450, // 打ち終わってからこの時間待って検索する（打つたびに問い合わせないように）
+    timeoutSec: 10,
+    cacheMin: 60,
+    flyToZoom: 14, // 検索結果・お気に入りを選んだときのズーム
+  },
 
   // 最初に地図を開いたときの場所（東京駅付近）
   defaultView: { lat: 35.6812, lon: 139.7671, zoom: 11 },
@@ -185,6 +252,7 @@ export const CONFIG = {
     { name: 'OpenStreetMap', by: '© OpenStreetMap contributors（ODbL）', url: 'https://www.openstreetmap.org/copyright' },
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
+    { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
     {
       name: 'Weather data by Open-Meteo.com',
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',
