@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>天文計算の検証 — ヒカリヨミ</title>
+  <link rel="icon" href="../../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/theme.css">
+  <link rel="stylesheet" href="verify.css">
+  <script type="module" src="verify.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <a class="back" href="../../">← ヒカリヨミに戻る</a>
+      <h1>天文計算の検証</h1>
+      <p>ヒカリヨミの太陽・月の計算を、<a href="https://eco.mtk.nao.ac.jp/koyomi/" target="_blank" rel="noopener">国立天文台 暦計算室</a>が公開している値と並べて、自動で答え合わせをします。このページを開くたびに、アプリと同じ計算の部品（js/calc/）で計算し直します。</p>
+    </header>
+
+    <section class="summary" id="summary" aria-live="polite">計算しています…</section>
+
+    <section class="rules">
+      <h2>合格の目安</h2>
+      <ul>
+        <li><b>時刻</b>：ずれが1分以内。暦計算室の値は分単位なので、ヒカリヨミの秒まで含めた時刻と比べます（各地のこよみは四捨五入、朔弦望は切り捨てとして比べます）</li>
+        <li><b>方位・高度</b>：ずれが0.1°以内</li>
+        <li><b>月齢</b>：ずれが0.1日以内（その日の正午の値）</li>
+        <li>その日に出入り・南中がない（暦計算室で「--:--」）ときは、ヒカリヨミも「なし」なら合格</li>
+      </ul>
+      <p>定義は暦計算室にそろえています：日の出入りは太陽の上の縁、月の出入りは月の中心が、標高0mの地平線に重なる時刻（大気差35分8秒）。</p>
+    </section>
+
+    <div id="results"></div>
+
+    <footer class="foot">
+      <p>比べる値の出典：<a href="https://eco.mtk.nao.ac.jp/koyomi/" target="_blank" rel="noopener">国立天文台 暦計算室</a>（各地のこよみ、令和8年暦要項）。値は tools/verify/reference-data.js に書き写してあり、行を足せば検証が増えます。</p>
+      <p>計算：<a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a>（MIT License）</p>
+    </footer>
+  </main>
+</body>
+</html>

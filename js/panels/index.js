@@ -5,5 +5,7 @@
 // 並び順は各パネルの order で決まります（ここの順番ではありません）。
 
 import location from './location/panel.js';
+import sun from './sun/panel.js';
+import moon from './moon/panel.js';
 
-export const PANELS = [location];
+export const PANELS = [location, sun, moon];
