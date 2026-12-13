@@ -11,12 +11,13 @@
 //     requiresCalc: true,     // 天文計算（ctx.calc）を使うなら true。ライブラリの読み込みが終わるまで「準備中」と出す
 //     mount(el, ctx) {},      // 最初に1回：el の中に HTML を作る
 //     update(state, ctx, prev) {}, // 地点や日時が変わるたびに呼ばれる
-//     unmount() {},           // 片付け（省略可）
+//     unmount(ctx) {},        // 片付け（省略可）。地図に描いたものは ctx.overlays.clear(id) で消す
 //   }
 //
-// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc }
-//   calc … 計算層（js/calc/index.js）。太陽・月の計算
-// 今後 api（データ取得）・overlays（地図に描く窓口）が加わります。
+// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays }
+//   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位の計算
+//   overlays … 地図に線や点を描く窓口（js/map/overlays.js）。ctx.overlays.set(パネルの id, { origin, items })
+// 今後 api（データ取得）が加わります。
 
 import { icon } from '../ui/icons.js';
 

@@ -1,10 +1,11 @@
 // 太陽パネル：日の出・南中・日の入り、薄明・ブルーアワー・ゴールデンアワー、
-// 1日の高度のグラフ、いまの方位角・高度とコンパス。
-// 計算は ctx.calc.sun（js/calc/sun.js）、図は js/ui/ の部品を使います。
+// 1日の高度のグラフ、いまの方位角・高度とコンパス。地図には太陽の向きと1日の軌道を描きます。
+// 計算は ctx.calc.sun（js/calc/sun.js）、図は js/ui/ の部品、地図は ctx.overlays を使います。
 
 import { icon } from '../../ui/icons.js';
 import { compassSvg } from '../../ui/compass.js';
 import { altitudeChartSvg, chartMax } from '../../ui/altitude-chart.js';
+import { bodyOverlayItems, sunIconSvg } from '../../ui/sky-overlay.js';
 import { azimuthName, deg } from '../../ui/format.js';
 import { formatTime, formatDate, formatDuration } from '../../core/time.js';
 
@@ -74,7 +75,8 @@ export default {
         </tbody>
       </table>
       <p class="note">薄明の時刻は、朝はその薄明が始まる時刻、夕は終わる時刻です。薄明は「天文→航海→市民」の順に明るくなり、市民薄明は日の出（夕は日の入り）までです。</p>
-      <p class="note">時刻は標高0mの平らな地平線で計算しています。山や建物で隠れる分は含みません（後の版で対応します）。</p>`;
+      <p class="note">時刻は標高0mの平らな地平線で計算しています。山や建物で隠れる分は含みません（後の版で対応します）。</p>
+      <p class="note map-key"><i class="map-key__line is-sun-now"></i>地図の金色の太い線は、表示中の時刻の太陽の向き（地平線の下では点線）。<i class="map-key__line is-sun-thin"></i>細い線は日の出・日の入りの向き、弧は1日の通り道です。弧は空を真上から見た図で、地点に近いほど太陽が高く、円のふちが地平線です。</p>`;
 
     this.$ = (sel) => el.querySelector(sel);
     this.cache = { key: null, day: null, curve: null };
@@ -145,6 +147,23 @@ export default {
       title: `太陽の方位：${azimuthName(pos.azimuth)}`,
     });
 
+    // 地図：太陽の向き・日の出入りの向き・1日の通り道
+    ctx.overlays.set('sun', {
+      origin: { lat, lon },
+      items: bodyOverlayItems({
+        tone: 'sun',
+        curve,
+        labelGapPx: config.mapOverlay.label.gapPx,
+        labelShiftPx: config.mapOverlay.label.shiftPx.sun,
+        hourLabelEvery: config.mapOverlay.hourLabelEvery,
+        start: day.start,
+        rise: day.rise && { azimuth: day.rise.azimuth, label: `日の出 ${formatTime(day.rise.time, tz)}` },
+        set: day.set && { azimuth: day.set.azimuth, label: `日の入り ${formatTime(day.set.time, tz)}` },
+        now: pos,
+        iconHtml: sunIconSvg(),
+      }),
+    });
+
     // 薄明・ブルー・ゴールデン
     const tw = day.twilight;
     set('.sun__astro-dawn', formatTime(tw.astronomical.dawn, tz));
@@ -157,5 +176,9 @@ export default {
     set('.sun__blue-pm', range(day.blue.evening.start, day.blue.evening.end, tz));
     set('.sun__naut-dusk', formatTime(tw.nautical.dusk, tz));
     set('.sun__astro-dusk', formatTime(tw.astronomical.dusk, tz));
+  },
+
+  unmount(ctx) {
+    ctx?.overlays.clear('sun');
   },
 };

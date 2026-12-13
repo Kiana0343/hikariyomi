@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/figures.css">
+  <link rel="stylesheet" href="css/time-control.css">
+  <link rel="stylesheet" href="css/overlays.css">
 
   <script type="module" src="js/main.js"></script>
 </head>
@@ -39,6 +41,8 @@
       <button class="sheet__grip" id="sheet-grip" type="button" aria-label="シートの高さを切り替える" aria-expanded="false">
         <span class="sheet__handle" aria-hidden="true"></span>
       </button>
+      <!-- 時刻バー：日付とタイムスライダー（中身は js/ui/time-control.js が作る） -->
+      <div class="time-control" id="time-control" role="group"></div>
       <div class="sheet__body" id="sheet-body">
         <div class="panels" id="panels"></div>
         <footer class="credits" id="credits"></footer>
