@@ -33,7 +33,7 @@ class MenuControl {
     const menu = wrap.querySelector('fieldset');
 
     const sync = () => {
-      for (const input of menu.querySelectorAll('input')) input.checked = input.value === this.get();
+      for (const input of menu.querySelectorAll('input[type="radio"]')) input.checked = input.value === this.get();
     };
     const open = (yes) => {
       menu.hidden = !yes;
@@ -76,7 +76,7 @@ export class BasemapControl extends MenuControl {
   }
 }
 
-// 表示モード（自動・ライト・ダーク・ナイト）の切り替え
+// 表示モード（自動・ライト・ダーク）の切り替えと、「ダークのとき地図も暗くする」のチェック
 export class ThemeControl extends MenuControl {
   constructor({ config, store }) {
     super({
@@ -87,6 +87,28 @@ export class ThemeControl extends MenuControl {
       get: () => store.get().theme,
       set: (id) => store.set({ theme: id }),
     });
+    this.store = store;
+  }
+
+  onAdd() {
+    const wrap = super.onAdd();
+    const menu = wrap.querySelector('fieldset');
+    const label = document.createElement('label');
+    label.className = 'map-menu__check';
+    label.innerHTML = '<input type="checkbox" name="darkMap"><span>ダークのとき<br>地図も暗くする</span>';
+    menu.append(label);
+    const box = label.querySelector('input');
+    const sync = () => {
+      box.checked = this.store.get().darkMap;
+    };
+    // チェックはメニューを閉じずに切り替える（共通部品の change より先に受け取って止める）
+    box.addEventListener('change', (e) => {
+      e.stopPropagation();
+      this.store.set({ darkMap: box.checked });
+    });
+    wrap.querySelector('button').addEventListener('click', sync);
+    sync();
+    return wrap;
   }
 }
 

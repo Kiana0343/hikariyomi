@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>天文計算の検証 — ヒカリヨミ</title>
   <link rel="icon" href="../../assets/icons/favicon.svg" type="image/svg+xml">
-  <!-- アプリで選んだ表示モード（ライト・ダーク・ナイト）に合わせる。判定は ../../index.html と同じ -->
+  <!-- アプリで選んだ表示モード（ライト・ダーク）に合わせる。判定は ../../index.html と同じ -->
   <script>
     (function () {
-      var t = 'auto';
-      try { t = (JSON.parse(localStorage.getItem('hikariyomi') || '{}').settings || {}).theme || 'auto'; } catch (e) {}
-      if (t !== 'light' && t !== 'dark' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = t;
-      document.documentElement.dataset.tone = t === 'light' ? 'light' : 'dark';
+      var t;
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem('hikariyomi') || '{}').settings || {}; } catch (e) {}
+      t = s.theme || 'auto';
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var r = document.documentElement;
+      r.dataset.theme = t;
+      r.dataset.tone = t;
+      r.dataset.map = t === 'dark' && s.darkMap !== false ? 'dark' : 'light';
     })();
   </script>
   <link rel="stylesheet" href="../../css/theme.css">
@@ -20,7 +24,6 @@
   <script type="module" src="verify.js"></script>
 </head>
 <body>
-  <div class="night-veil" aria-hidden="true"></div>
   <main class="wrap">
     <header class="head">
       <a class="back" href="../../">← ヒカリヨミに戻る</a>

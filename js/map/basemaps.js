@@ -39,7 +39,7 @@ export function isBasemap(config, id) {
   return config.basemaps.some((b) => b.id === id);
 }
 
-// 表示モード（ライト・ダーク・ナイト）に合わせた背景地図の色の調整（config.mapTheme）
+// 地図の見た目（light / dark）に合わせた背景地図の色の調整（config.mapTheme）
 function rasterPaint(config, basemapId, appearance) {
   const t = config.mapTheme[appearance] ?? config.mapTheme.light;
   const p = t[basemapId] ?? t.default ?? t;
@@ -52,7 +52,7 @@ function rasterPaint(config, basemapId, appearance) {
   };
 }
 
-// 表示モードが変わったとき、背景地図の色を変える（地図に描いた太陽・月の線には効かない）
+// 地図の見た目が変わったとき、背景地図の色を変える（地図に描いた太陽・月の線には効かない）
 export function setBasemapAppearance(map, config, appearance) {
   for (const b of config.basemaps) {
     for (const [name, value] of Object.entries(rasterPaint(config, b.id, appearance))) {

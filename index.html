@@ -16,15 +16,19 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 
-  <!-- 表示モード（ライト・ダーク・ナイト）を、画面を描く前に決める（色がちらつかないように）。
+  <!-- 表示モード（ライト・ダーク）を、画面を描く前に決める（色がちらつかないように）。
        保存場所の key "hikariyomi" は js/config.js の storage.key、判定は js/ui/theme.js と同じです -->
   <script>
     (function () {
-      var t = 'auto';
-      try { t = (JSON.parse(localStorage.getItem('hikariyomi') || '{}').settings || {}).theme || 'auto'; } catch (e) {}
-      if (t !== 'light' && t !== 'dark' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = t;
-      document.documentElement.dataset.tone = t === 'light' ? 'light' : 'dark';
+      var t;
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem('hikariyomi') || '{}').settings || {}; } catch (e) {}
+      t = s.theme || 'auto';
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var r = document.documentElement;
+      r.dataset.theme = t;
+      r.dataset.tone = t;
+      r.dataset.map = t === 'dark' && s.darkMap !== false ? 'dark' : 'light';
     })();
   </script>
 
@@ -61,9 +65,6 @@
 
     <!-- 短いお知らせ（現在地が取れないときなど） -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-    <!-- ナイトモードのとき、画面全体を赤一色にするフィルター（css/theme.css） -->
-    <div class="night-veil" aria-hidden="true"></div>
 
     <noscript><p class="noscript">このサイトは JavaScript を使います。ブラウザの設定で有効にしてください。</p></noscript>
   </div>

@@ -21,7 +21,7 @@
 //   ctx.overlays.clear('sun');
 //
 // 線の色・太さは js/config.js の mapOverlay.styles に role の名前で書きます（新しい role はそこに足す）。
-// ダーク・ナイトのときの色は mapOverlay.themeStyles で上書きします（ctx.overlays.setAppearance('dark') で切り替え。main.js が呼ぶ）。
+// 地図を暗くしているときの色は mapOverlay.themeStyles で上書きします（ctx.overlays.setAppearance('dark') で切り替え。main.js が呼ぶ）。
 // 空の図の大きさは画面の大きさで決まり、ズームしても同じ見た目になるように描き直します。
 
 import { destination, greatCircle, metersPerPixel } from '../calc/geo.js';
@@ -43,7 +43,6 @@ export function createOverlays({ config }) {
   // 表示モードに合わせた role ごとの見た目（styles に themeStyles を重ねる）
   function stylesFor(mode) {
     let over = opts.themeStyles?.[mode];
-    if (typeof over === 'string') over = opts.themeStyles[over]; // 'dark' のように別のモードを指せる
     const out = {};
     for (const [role, s] of Object.entries(opts.styles)) out[role] = { ...s, ...(over?.[role] ?? {}) };
     return out;
