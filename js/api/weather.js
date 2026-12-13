@@ -6,7 +6,7 @@
 //         values:  { 項目名: number[] }   モデルをまとめた値（無い時刻は null）
 //         sources: { 項目名: string[] }   各時刻の値をどのモデルから取ったか（モデル名。無ければ null）
 //         used:    { 項目名: string[] }   その項目で使ったモデルの一覧（優先順）
-//         grid:    { lat, lon, elevation } 予報の格子点（Open-Meteo が選んだ点）
+//         grid:    { lat, lon, elevation } 値の格子点（いちばん近い格子の中心と、その平均の高さ）
 //         fetchedAt: Date                 取得した時刻
 //         url:     string                 問い合わせた URL（取り直すときに使う）
 //       }>
@@ -14,6 +14,9 @@
 // 1回の通信で、config.weather.models に並べたモデル（気象庁モデル → 自動選択）を同時に受け取り、
 // 項目ごと・時刻ごとに「優先順で最初に値があるモデル」の値を使います。
 // 気象庁モデルには視程・降水確率・突風が無いので、そこだけ自動選択の値になります。
+//
+// 気象業務法への配慮で、標高による補正を切り（elevation=nan）、いちばん近い格子を使います
+// （cell_selection=nearest）。理由は js/config.js の weather.elevation のところに書いています。
 //
 // 複数のモデルを頼むと、返事の項目名の後ろにモデル名が付きます（例：temperature_2m_jma_seamless）。
 // モデルが1つのときは付かないので、両方の形に対応しています。
@@ -27,6 +30,8 @@ export function weatherUrl({ lat, lon }, config) {
     longitude: lon.toFixed(w.coordDigits),
     hourly: w.hourly.join(','),
     models: w.models.join(','),
+    elevation: w.elevation,
+    cell_selection: w.cellSelection,
     wind_speed_unit: w.windSpeedUnit,
     timezone: config.timeZone,
     timeformat: 'unixtime',

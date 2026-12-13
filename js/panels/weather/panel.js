@@ -4,7 +4,7 @@
 //   - 雲の層：空を横から見た図で、高層・中層・低層の雲の量を描く
 //   - 1日の雲と降水：横＝時刻、縦＝層の図。上の細い帯は光の色帯（ゴールデンアワーに雲があるかが分かる）
 //   - 1時間ごとの表：横にスクロール。表示中の時刻の列に印。時刻を押すとその時刻へ
-//   - どの項目がどのモデルの値か、出典（Open-Meteo）と取得時刻
+//   - どの項目がどのモデルの値か、値の格子点、注意書きと気象庁へのリンク、出典（Open-Meteo）と取得時刻
 //
 // 通信は ctx.api.weather（js/api/weather.js）、値の読み取りは ctx.calc.weather（js/calc/weather.js）、
 // 図は js/ui/weather-icons.js・js/ui/cloud-figure.js。設定は js/config.js の weather。
@@ -43,9 +43,18 @@ function km(m) {
   return m < 10000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000));
 }
 
+// どの格子の値か（Open-Meteo が返した格子の中心と平均の高さ）。標高による補正はしていない
+function gridText(grid) {
+  if (!grid || !Number.isFinite(grid.lat) || !Number.isFinite(grid.lon)) return '';
+  const ns = grid.lat >= 0 ? '北緯' : '南緯';
+  const ew = grid.lon >= 0 ? '東経' : '西経';
+  const elev = Number.isFinite(grid.elevation) ? `・格子の平均の高さ ${Math.round(grid.elevation)}m` : '';
+  return `値の格子点　${ns}${Math.abs(grid.lat).toFixed(2)}° ${ew}${Math.abs(grid.lon).toFixed(2)}°${elev}（標高による補正なし）`;
+}
+
 export default {
   id: 'weather',
-  title: '天気（1時間ごと）',
+  title: '天気（モデル計算値・1時間ごと）',
   icon: 'weather',
   order: 17,
   css: true,
@@ -91,14 +100,18 @@ export default {
         <div class="wx-table-wrap" tabindex="0" aria-label="1時間ごとの天気の表（横にスクロールできます）">
           <table class="wx-table"></table>
         </div>
-        <p class="note">時刻を押すと、その時刻に移ります。時刻の下の色はその時刻の光（色帯と同じ色）。降水量は「その時刻までの1時間」の量、風の矢印は風が吹いていく向き、視程の 20+ は 20km 以上です。表示中の時刻にいちばん近い毎正時の予報を出しています。</p>
+        <p class="note">時刻を押すと、その時刻に移ります。時刻の下の色はその時刻の光（色帯と同じ色）。降水量は「その時刻までの1時間」の量、風の矢印は風が吹いていく向き、視程の 20+ は 20km 以上です。表示中の時刻にいちばん近い毎正時の計算値を出しています。</p>
       </div>
       <div class="wx-foot">
         <p class="note wx-models"></p>
+        <p class="note wx-notice">${escapeHtml(ctx.config.weather.notice)}</p>
+        <p class="note wx-official">${ctx.config.weather.officialLinks
+          .map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`)
+          .join('　')}</p>
+        <p class="note wx-grid"></p>
         <p class="note wx-credit">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
-          （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。
-          気象庁などの数値予報モデルの計算値で、気象庁が発表する天気予報ではありません。
+          （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）
         </p>
         <p class="note wx-fetched"><span class="wx-fetched__text"></span> <button type="button" class="wx-reload">取り直す</button></p>
       </div>`;
@@ -138,7 +151,7 @@ export default {
     });
   },
 
-  // 地点を丸めた文字（同じ予報を使う範囲）
+  // 地点を丸めた文字（同じ計算値を使う範囲）
   locKey(loc, config) {
     const d = config.weather.coordDigits;
     return `${loc.lat.toFixed(d)},${loc.lon.toFixed(d)}`;
@@ -208,6 +221,7 @@ export default {
       status.classList.toggle('is-error', Boolean(err && !loading));
       status.textContent = loading ? '天気を取得しています…' : err ? err.message : '';
       $('.wx-models').textContent = '';
+      $('.wx-grid').textContent = '';
       return;
     }
 
@@ -220,15 +234,15 @@ export default {
       status.hidden = false;
       status.classList.remove('is-error');
       status.textContent = covered
-        ? `この日時の予報はありません。予報があるのは ${formatShortDateTime(covered.from, tz)} から ${formatShortDateTime(covered.to, tz)} までです。`
-        : 'この地点の予報がありません。';
+        ? `この日時の計算値はありません。値があるのは ${formatShortDateTime(covered.from, tz)} から ${formatShortDateTime(covered.to, tz)} までです。`
+        : 'この地点の計算値がありません。';
       this.renderModels(data, ctx);
       return;
     }
     status.hidden = !err;
     if (err) {
       status.classList.add('is-error');
-      status.textContent = `取り直しに失敗しました（前に取得した予報を表示中）：${err.message}`;
+      status.textContent = `取り直しに失敗しました（前に取得した値を表示中）：${err.message}`;
     }
     main.hidden = false;
 
@@ -270,10 +284,10 @@ export default {
     const night = h.is_day === 0;
 
     $('.wx-now__icon').innerHTML = weatherIconSvg(kind.key, { size: 56, night, title: kind.label });
-    // 日付は時刻バーに出ているので、日付が変わるとき（23:40 → 翌0時の予報など）だけ書く
+    // 日付は時刻バーに出ているので、日付が変わるとき（23:40 → 翌0時の値など）だけ書く
     const tz = config.timeZone;
     const otherDay = formatDate(h.time, tz) !== formatDate(ctx.store.get().datetime, tz);
-    $('.wx-now__when').textContent = `${otherDay ? `${formatDate(h.time, tz, { year: false })} ` : ''}${formatTime(h.time, tz)} の予報`;
+    $('.wx-now__when').textContent = `${otherDay ? `${formatDate(h.time, tz, { year: false })} ` : ''}${formatTime(h.time, tz)} の計算値`;
     $('.wx-now__label').textContent = kind.label;
     $('.wx-now__temp b').textContent = num(h.temperature_2m);
 
@@ -422,5 +436,6 @@ export default {
       return `<b>${escapeHtml(head)}</b>：${names.map(escapeHtml).join('・')}`;
     });
     this.$('.wx-models').innerHTML = parts.length ? `使ったモデル　${parts.join('　／　')}` : '';
+    this.$('.wx-grid').textContent = gridText(data.grid);
   },
 };
