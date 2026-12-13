@@ -1,10 +1,10 @@
 // 起動の流れ：
 //   1. 設定（config.js）の色を CSS 変数に書き出す
 //   2. 状態の入れ物（store）を作る
-//   3. 下からのシートを準備し、パネルを登録する
+//   3. 下からのシートと時刻バーを準備し、パネルを登録する
 //   4. 天文計算のライブラリを読み込み始める（終わったらパネルを描き直す）
-//   5. 地図を準備する
-//   6. 「今の時刻」を1分ごとに進める
+//   5. 地図を準備し、パネルが線を描く窓口（overlays）をつなぐ
+//   6. 「今の時刻」を1分ごとに進める（時刻バーで日時を選んでいる間は止める）
 // 新しい機能は、ここではなく js/panels/ にパネルとして足すのが基本です。
 
 import { CONFIG } from './config.js';
@@ -13,8 +13,10 @@ import { createPanelRegistry } from './core/panel-registry.js';
 import { createBottomSheet } from './ui/bottom-sheet.js';
 import { renderCredits } from './ui/attribution.js';
 import { createToast } from './ui/toast.js';
+import { createTimeControl } from './ui/time-control.js';
 import { icon } from './ui/icons.js';
 import { createMapView } from './map/map-view.js';
+import { createOverlays } from './map/overlays.js';
 import { createCalc } from './calc/index.js';
 import { isBasemap } from './map/basemaps.js';
 import { PANELS } from './panels/index.js';
@@ -27,8 +29,8 @@ for (const [name, value] of Object.entries(CONFIG.palette)) {
 // 2. 状態
 const store = createStore({
   location: null, // { lat, lon, source }
-  datetime: new Date(), // 見たい日時（0.3.0 でタイムスライダーと連動）
-  followNow: true, // true の間は datetime を今の時刻に合わせて進める（タイムスライダーで日時を選ぶと false にする予定）
+  datetime: new Date(), // 見たい日時（時刻バーで選ぶ）
+  followNow: true, // true の間は datetime を今の時刻に合わせて進める。時刻バーで日時を選ぶと false、「今」で true に戻る
   basemap: isBasemap(CONFIG, CONFIG.defaultBasemap) ? CONFIG.defaultBasemap : CONFIG.basemaps[0].id,
 });
 
@@ -41,8 +43,11 @@ const sheet = createBottomSheet({
   config: CONFIG,
 });
 
+createTimeControl({ el: document.getElementById('time-control'), store, config: CONFIG });
+
 const calc = createCalc(CONFIG);
-const ctx = { config: CONFIG, store, icons: { icon }, toast, calc };
+const overlays = createOverlays({ config: CONFIG }); // 地図の準備ができる前に描いた分は、準備ができてから出る
+const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays };
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
@@ -63,10 +68,12 @@ createMapView({
   store,
   toast,
   coveredHeight: () => sheet.coveredHeight(),
-}).catch((err) => {
-  console.error('[map] 地図を読み込めませんでした', err);
-  toast('地図を読み込めませんでした。通信状態を確認して、ページを開き直してください', 8000);
-});
+})
+  .then(({ map, ml }) => overlays.attach(map, ml))
+  .catch((err) => {
+    console.error('[map] 地図を読み込めませんでした', err);
+    toast('地図を読み込めませんでした。通信状態を確認して、ページを開き直してください', 8000);
+  });
 
 // 6. 今の時刻に合わせる：1分ごと、またホーム画面のアプリに戻ってきたとき
 function followNow() {
@@ -78,4 +85,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // 開発中の確認用（ブラウザのコンソールで hikariyomi.store.get() など）
-window.hikariyomi = { store, config: CONFIG, calc };
+window.hikariyomi = { store, config: CONFIG, calc, overlays };

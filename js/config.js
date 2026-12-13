@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.2.0',
+  version: '0.3.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -37,6 +37,39 @@ export const CONFIG = {
     civil: -6,         // 市民薄明
     nautical: -12,     // 航海薄明
     astronomical: -18, // 天文薄明（これより暗いと「夜」）
+  },
+
+  // 時刻バー（日付とタイムスライダー）
+  timeControl: {
+    stepMin: 1, // スライダーの刻み（分）。キーボードの ← → でもこの刻みで動く
+    pageStepMin: 60, // キーボードの PageUp / PageDown で動く量（分）
+  },
+
+  // 地図に描く太陽・月の線（js/map/overlays.js が使う）
+  // 軌道は「空を真上から見た図」として描きます：地点（中心）からの距離が、
+  //   地平線（高さ0°）→ 円のふち、真上（90°）→ 中心
+  // になるので、中心に近いほど高い位置です。線の長さは画面の大きさに合わせ、ズームしても同じ見た目にします。
+  mapOverlay: {
+    skyRadius: { ratio: 0.36, minPx: 90, maxPx: 190 }, // 地平線の円の半径：画面の短い辺に対する割合と、上下限（px）
+    rayLengthRatio: 1.5, // 方向線の長さ：画面の長い辺に対する割合（画面の端まで届く長さ）
+    // 出・入りの時刻の札の位置：地平線の円からどれだけ外か（gap）と、線の左右どちらへずらすか（shift、px）。
+    // 太陽と月の出入りが同じ向きでも札が重ならないよう、線をはさんで反対側に置く
+    label: { gapPx: 26, shiftPx: { sun: -14, moon: 14 } },
+    hourLabelEvery: 3, // 軌道の上の点は1時間ごと。数字はこの時間おきに付ける
+    // 線・点の見た目。type: line（線）/ circle（点）。casing は線のふち取り（航空写真の上でも見えるように）
+    styles: {
+      'sky-ring': { type: 'line', color: '#1C2230', width: 1.2, opacity: 0.45, dash: [2, 2] },
+      'sun-riseset': { type: 'line', color: '#E2A13B', width: 2, casing: 'rgba(28,34,48,0.55)' },
+      'moon-riseset': { type: 'line', color: '#5B7BA6', width: 2, casing: 'rgba(255,255,255,0.8)' },
+      'sun-path': { type: 'line', color: '#E2A13B', width: 3.5, casing: 'rgba(28,34,48,0.55)' },
+      'moon-path': { type: 'line', color: '#5B7BA6', width: 3, casing: 'rgba(255,255,255,0.8)' },
+      'moon-now': { type: 'line', color: '#44628C', width: 4, casing: 'rgba(255,255,255,0.85)' },
+      'sun-now': { type: 'line', color: '#D08A1E', width: 4.5, casing: 'rgba(28,34,48,0.6)' },
+      'moon-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#44628C' },
+      'sun-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#B07614' },
+    },
+    dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
+    belowOpacity: 0.55, // 地平線の下にあるときの濃さ
   },
 
   // 太陽・月の高度グラフの縦軸（度）
@@ -94,7 +127,7 @@ export const CONFIG = {
 
   // 下からのシート（スマホ）
   sheet: {
-    peekPx: 216,       // いちばん低い状態で見える高さ
+    peekPx: 244,       // いちばん低い状態で見える高さ（取っ手＋時刻バー＋パネルの見出し）
     halfRatio: 0.5,    // 中くらいの状態：画面の高さに対する割合
     topGapPx: 64,      // 全画面にしたとき、上に残す地図の高さ
     desktopMinWidth: 900, // この幅以上では右側に固定表示

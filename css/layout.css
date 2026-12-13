@@ -35,7 +35,7 @@
 /* ===== シート（スマホ：下から引き出す） =====
    --sheet-visible（見えている高さ）は js/ui/bottom-sheet.js が書き換えます */
 .sheet {
-  --sheet-visible: 216px;
+  --sheet-visible: 244px;
   position: absolute;
   left: 0;
   right: 0;
@@ -86,7 +86,7 @@
 /* 地図の右下・左下のボタンや出典が、シートに隠れないように持ち上げる */
 .app .maplibregl-ctrl-bottom-right,
 .app .maplibregl-ctrl-bottom-left {
-  bottom: var(--sheet-peek, 216px);
+  bottom: var(--sheet-peek, 244px);
 }
 
 /* ===== PC：シートを右側に固定 ===== */

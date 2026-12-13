@@ -1,11 +1,12 @@
 // 月パネル：月の形のイラスト、月齢・輝面比・満ち欠けの名前、月の出・南中・月の入り、
-// 1日の高度のグラフ、いまの方位角・高度とコンパス、次の新月・満月など。
-// 計算は ctx.calc.moon（js/calc/moon.js）、図は js/ui/ の部品を使います。
+// 1日の高度のグラフ、いまの方位角・高度とコンパス、次の新月・満月など。地図には月の向きと1日の軌道を描きます。
+// 計算は ctx.calc.moon（js/calc/moon.js）、図は js/ui/ の部品、地図は ctx.overlays を使います。
 
 import { icon } from '../../ui/icons.js';
 import { compassSvg } from '../../ui/compass.js';
 import { altitudeChartSvg, chartMax } from '../../ui/altitude-chart.js';
 import { moonSvg } from '../../ui/moon-figure.js';
+import { bodyOverlayItems } from '../../ui/sky-overlay.js';
 import { azimuthName, deg } from '../../ui/format.js';
 import { formatTime, formatDate, formatShortDateTime } from '../../core/time.js';
 
@@ -57,7 +58,8 @@ export default {
 
       <h3 class="sub">これからの満ち欠け</h3>
       <ul class="moon__next"></ul>
-      <p class="note">月齢・輝面比は表示中の時刻の値です（国立天文台の暦の月齢は、その日の正午の値です）。月の出入りは月の中心が地平線に重なる時刻で、標高0mの平らな地平線で計算しています。</p>`;
+      <p class="note">月齢・輝面比は表示中の時刻の値です（国立天文台の暦の月齢は、その日の正午の値です）。月の出入りは月の中心が地平線に重なる時刻で、標高0mの平らな地平線で計算しています。</p>
+      <p class="note map-key"><i class="map-key__line is-moon-now"></i>地図の青い太い線は表示中の時刻の月の向き、<i class="map-key__line is-moon-thin"></i>細い線は月の出・月の入りの向き、弧は1日の通り道です（地点に近いほど高い）。</p>`;
 
     this.$ = (sel) => el.querySelector(sel);
     this.cache = { key: null };
@@ -137,6 +139,23 @@ export default {
       title: `月の方位：${azimuthName(m.azimuth)}`,
     });
 
+    // 地図：月の向き・月の出入りの向き・1日の通り道。印は今の満ち欠けの形
+    ctx.overlays.set('moon', {
+      origin: { lat, lon },
+      items: bodyOverlayItems({
+        tone: 'moon',
+        curve,
+        labelGapPx: config.mapOverlay.label.gapPx,
+        labelShiftPx: config.mapOverlay.label.shiftPx.moon,
+        hourLabelEvery: config.mapOverlay.hourLabelEvery,
+        start: day.start,
+        rise: day.rise && { azimuth: day.rise.azimuth, label: `月の出 ${formatTime(day.rise.time, tz)}` },
+        set: day.set && { azimuth: day.set.azimuth, label: `月の入り ${formatTime(day.set.time, tz)}` },
+        now: m,
+        iconHtml: moonSvg({ fraction: m.fraction, brightLimbAngle: m.brightLimbFromZenith, size: 26, title: '' }),
+      }),
+    });
+
     // これからの満ち欠け（いちばん近いものを過ぎたら計算し直す）
     if (!this.next?.length || now >= this.next[0].time || now < this.nextFrom) {
       this.nextFrom = now;
@@ -150,5 +169,9 @@ export default {
         })
         .join('');
     }
+  },
+
+  unmount(ctx) {
+    ctx?.overlays.clear('moon');
   },
 };

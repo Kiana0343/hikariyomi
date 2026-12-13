@@ -1,0 +1,154 @@
+/* 時刻バー（日付とタイムスライダー）。中身は js/ui/time-control.js が作ります。
+   シートのいちばん上に置き、シートを一番低くしても見えるようにしています。 */
+
+.time-control {
+  flex: none;
+  padding: 0 16px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 1段目：‹ 日付 ›　時刻　[今] */
+.tc-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+}
+.tc-date { display: flex; align-items: center; flex: 1; min-width: 0; }
+.tc-step {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.tc-step:active { color: var(--accent-text); }
+
+/* 日付・時刻の文字。上に透明な入力欄を重ね、押すと端末の「選ぶ画面」が開く */
+.tc-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tc-pick--date { flex: 1; min-width: 0; padding: 0 4px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.tc-date__text { overflow: hidden; text-overflow: ellipsis; }
+.tc-pick--time {
+  flex: none;
+  min-width: 4.2em;
+  margin-left: 2px;
+  font-family: var(--font-num);
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tc-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* 16px 未満だと iPhone が画面を拡大してしまう */
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.tc-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* 日時を選んでいる（今ではない）ときは、時刻を強調色にして気づけるようにする */
+.time-control:not(.is-now) .tc-pick--time { border-color: var(--accent); color: var(--accent-text); }
+
+.tc-now {
+  flex: none;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tc-now.is-active { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-ink); }
+
+/* 2段目：タイムスライダー */
+.tc-slider {
+  position: relative;
+  height: 34px;
+  margin: 2px 12px 0;
+  touch-action: none; /* 指で動かしている間に、画面がスクロールしないように */
+  cursor: pointer;
+}
+.tc-slider:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.tc-slider__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+/* 0.4.0 で1日の光の色帯をここに描く */
+.tc-slider__band { position: absolute; inset: 0; }
+.tc-slider__thumb {
+  position: absolute;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--c-ink);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--c-ink), 0 1px 4px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.tc-slider.is-dragging .tc-slider__thumb { transform: scale(1.12); }
+
+/* 目盛りの数字（0〜24時） */
+.tc-scale {
+  position: relative;
+  height: 14px;
+  margin: 0 12px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+.tc-scale span { position: absolute; top: 0; transform: translateX(-50%); }
+
+@media (prefers-color-scheme: dark) {
+  .tc-slider__thumb { background: var(--c-amber); box-shadow: 0 0 0 1px var(--c-amber), 0 1px 4px rgba(0, 0, 0, 0.5); }
+  .tc-now.is-active { color: var(--c-ink); }
+}
+
+/* PC：シートの上に余白を取る */
+@media (min-width: 900px) {
+  .time-control { padding-top: 10px; }
+}
