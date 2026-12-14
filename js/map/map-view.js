@@ -1,6 +1,7 @@
 // 地図の準備と、地図まわりの操作をまとめたところ。
 //   - MapLibre GL JS を CDN から読み込む
 //   - 地図をタップしたら、その場所を「地点」として store に書き込む
+//     （パネルが「地図で選ぶ」を頼んでいる間＝store の mapPick があるときは、地点は変えずにその場所を渡す。js/ui/map-pick.js）
 //   - store の地点・背景地図が変わったら、ピンと背景地図を更新する
 //   - 地図のタップ以外（検索・お気に入り・現在地・共有URL）で地点が変わったら、その場所へ地図を動かす
 //   - 地図の見た目（mapAppearance：ダークで「地図も暗くする」のとき dark）が変わったら、背景地図の明るさ・色を変える
@@ -59,8 +60,14 @@ export async function createMapView({ container, config, store, toast, coveredHe
   pinEl.innerHTML = pinSvg(config.palette.amber, config.palette.ink);
   const pin = new ml.Marker({ element: pinEl, anchor: 'bottom' });
 
-  // 地図をタップ → 地点を書き込む
+  // 地図をタップ → 地点を書き込む（「地図で選ぶ」の途中なら、頼んだパネルに場所を渡す）
   map.on('click', (e) => {
+    const pick = store.get().mapPick;
+    if (pick) {
+      store.set({ mapPick: null });
+      pick.onPick?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      return;
+    }
     store.set({ location: { lat: e.lngLat.lat, lon: e.lngLat.lng, source: 'tap' } });
   });
 

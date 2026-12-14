@@ -4,7 +4,9 @@
 //   hintStripSvg({ from, to, rows, lightSegments, now, timeZone, title })
 //     from, to … 図の左端・右端の時刻（1日なら 0時〜24時）
 //     rows     … [{ label: 'レンズの曇り', items: [{ time, level }], palette }]  time は毎正時（その時刻を中心に1時間ぶん塗る）
-//                palette … 色の組。省略時は注意の色（low / mid / high）、'chance' は見込みの色（poor / fair / good / high。霧・雲海など）
+//                palette … 色の組。省略時は注意の色（low / mid / high）、'chance' は見込みの色（poor / fair / good / high。霧・雲海など）、
+//                          'aspect' は光の向きの色（front / oblique / side / semiback / back / top。被写体パネル）
+//                spans … 毎正時でなく、始まり・終わりの時刻で塗るとき：[{ start, end, level }]（items の代わり、または一緒に）
 //     押した位置の時刻を出せるよう、SVG に data-from / data-to / data-x0 / data-w / data-vw を入れる
 //     （天気パネルの「1日の雲と降水」と同じ形なので、押したときの処理も同じ書き方で使える）
 //
@@ -45,11 +47,17 @@ export function hintStripSvg({ from, to, rows, lightSegments = null, now = null,
   for (const row of rows) {
     out.push(`<rect class="hs-bg" x="${X0}" y="${y}" width="${w}" height="${ROW_H - 2}"/>`);
     out.push(`<text class="cd-label" x="${X0 - 4}" y="${f(y + ROW_H / 2 + 2.5)}" text-anchor="end">${row.label}</text>`);
-    for (const it of row.items) {
+    for (const it of row.items ?? []) {
       if (!it.level || it.time < from || it.time > to) continue;
       const a = clamp(x(it.time) - hourW / 2);
       const b = clamp(x(it.time) + hourW / 2);
       out.push(`<rect class="hs-lv hs-${row.palette ?? 'lv'}--${it.level}" x="${f(a)}" y="${y}" width="${f(b - a + 0.2)}" height="${ROW_H - 2}"/>`);
+    }
+    for (const sp of row.spans ?? []) {
+      if (!sp.level || sp.end <= from || sp.start >= to) continue;
+      const a = clamp(x(sp.start));
+      const b = clamp(x(sp.end));
+      out.push(`<rect class="hs-lv hs-${row.palette ?? 'lv'}--${sp.level}" x="${f(a)}" y="${y}" width="${f(b - a + 0.2)}" height="${ROW_H - 2}"/>`);
     }
     out.push(`<rect class="cd-frame" x="${X0}" y="${y}" width="${w}" height="${ROW_H - 2}"/>`);
     y += ROW_H;
@@ -76,13 +84,14 @@ export function hintStripSvg({ from, to, rows, lightSegments = null, now = null,
 }
 
 // 図を押した位置 → いちばん近い毎正時（Date）。図の外なら null
-export function timeAtClick(svg, clientX) {
+//   stepMin を渡すと、その分刻み（5 なら 5分刻み）に丸める
+export function timeAtClick(svg, clientX, stepMin = 60) {
   const r = svg.getBoundingClientRect();
   const vx = ((clientX - r.left) / r.width) * Number(svg.dataset.vw);
   const k = (vx - Number(svg.dataset.x0)) / Number(svg.dataset.w);
   if (k < 0 || k > 1) return null;
   const from = Number(svg.dataset.from);
   const to = Number(svg.dataset.to);
-  const HOUR = 3600000;
-  return new Date(Math.min(to - HOUR, from + Math.round((k * (to - from)) / HOUR) * HOUR));
+  const STEP = stepMin * 60000;
+  return new Date(Math.min(to - STEP, from + Math.round((k * (to - from)) / STEP) * STEP));
 }

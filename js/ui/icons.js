@@ -46,6 +46,10 @@ const PATHS = {
   stars: '<path d="M2.5 18.5c4-6 10.5-9.5 19-10.5" stroke-dasharray="2 2"/><path d="M2.5 21.5h19"/><circle cx="6" cy="6" r="1.3"/><circle cx="14.5" cy="4.5" r="0.9"/><circle cx="18.5" cy="14" r="1.1"/><circle cx="10.5" cy="10.5" r="0.8"/>',
   // 霞み・空の抜け：重なる山並みと、遠くほど薄い線
   haze: '<path d="M2.5 19 8 12l3.5 4 3-3.5 7 6.5"/><path d="M5 8.5h7M3 5.5h12M14.5 8.5h6" stroke-dasharray="2 2"/>',
+  // 被写体の向き：建物の正面と、そこから出る向きの矢印、太陽
+  facing: '<path d="M2.5 20.5h19"/><path d="M4 20.5V8h7v12.5"/><path d="M6.5 11v1.5M8.5 11v1.5M6.5 15v1.5M8.5 15v1.5"/><path d="M13.5 14.5h7M18 12l2.5 2.5L18 17"/><circle cx="17.5" cy="6" r="2"/>',
+  // 地図で決める：ピンと、そこへ向かう線
+  pickOnMap: '<path d="M15 20s-4.5-4.3-4.5-7.6a4.5 4.5 0 0 1 9 0c0 3.3-4.5 7.6-4.5 7.6z"/><circle cx="15" cy="12.4" r="1.5"/><path d="M3.5 20.5l5-5" stroke-dasharray="2 2"/><circle cx="3.5" cy="20.5" r="1" fill="currentColor"/>',
   // 検索：虫めがね
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/>',
   // お気に入り：星（線）

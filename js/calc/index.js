@@ -10,6 +10,7 @@
 //   ctx.calc.fog.fogDay(...) … 霧・雲海の目安（js/calc/fog.js。天文ライブラリなしで使える）
 //   ctx.calc.haze.hazeAt(...) … 霞み・空の抜けの目安（js/calc/haze.js。天文ライブラリなしで使える）
 //   ctx.calc.stars.nightPlan(...) … 星空・天の川の目安：暗い時間・月明かり・雲・天の川の中心（js/calc/stars.js。天文ライブラリを使う）
+//   ctx.calc.aspect.aspectDay(...) … 被写体の向きと光：順光・サイド光・逆光の時間帯、1年の早見表（js/calc/aspect.js。天文ライブラリを使う）
 //   ctx.calc.cautions.lensFogAt(...) … 撮影の注意：レンズの曇り・三脚ブレ（js/calc/cautions.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
@@ -26,6 +27,7 @@ import * as cautions from './cautions.js';
 import * as fog from './fog.js';
 import * as haze from './haze.js';
 import * as stars from './stars.js';
+import * as aspect from './aspect.js';
 
 export function createCalc(config) {
   return {
@@ -41,5 +43,6 @@ export function createCalc(config) {
     fog,
     haze,
     stars,
+    aspect,
   };
 }

@@ -1,16 +1,18 @@
 // URL のパラメータ（?lat=…&lon=…）と、アプリの状態とを行き来させます。共有用です。
 //
 //   readUrlState(location.search, config)
-//     … URL から { location, datetime, basemap, zoom } を読み取る（書いていない項目は入らない）
+//     … URL から { location, datetime, basemap, zoom, subject } を読み取る（書いていない項目は入らない）
 //   buildShareUrl(state, config, { zoom })
 //     … 今の状態を表す URL を作る（LINE などで送るとき用）
 //   clearUrlState(config)
 //     … 読み取ったあと、アドレス欄の URL から共有用の項目を取り除く
 //
 // 項目名は js/config.js の urlParams、日時は config.timeZone（日本時間）で書きます。例：
-//   ?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山
+//   ?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山&dir=200
+//   dir は被写体の向き（面なら正面の向き 200、線なら線の向き L45。読み書きは js/core/subject.js）
 
 import { zonedDate, zonedParts } from './time.js';
+import { readSubject, writeSubject } from './subject.js';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -44,6 +46,9 @@ export function readUrlState(search, config) {
   const z = Number(q.get(k.zoom));
   if (q.has(k.zoom) && Number.isFinite(z) && z >= 2 && z <= 18) out.zoom = z;
 
+  const sj = readSubject(q.get(k.subject));
+  if (sj) out.subject = sj;
+
   return out;
 }
 
@@ -63,6 +68,8 @@ export function stateToQuery(state, config, { zoom } = {}) {
   if (state.basemap && state.basemap !== config.defaultBasemap) q.set(k.basemap, state.basemap);
   if (loc?.name) q.set(k.name, loc.name);
   if (zoom != null) q.set(k.zoom, String(Math.round(zoom * 10) / 10));
+  const sj = writeSubject(state.subject);
+  if (sj) q.set(k.subject, sj);
   return q.toString();
 }
 

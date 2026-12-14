@@ -16,7 +16,7 @@ const FORMAT_VERSION = 1;
 function emptyData() {
   return {
     v: FORMAT_VERSION,
-    settings: {}, // { theme: 'auto' | 'light' | 'dark' | 'night', basemap: 'pale' など }
+    settings: {}, // { theme: 'auto' | 'light' | 'dark', basemap: 'pale', darkMap: true, subject: { mode, az } | null など }
     favorites: [], // [{ id, name, memo, lat, lon, createdAt }]
     last: null, // 最後に見た地点 { lat, lon, name? }
   };

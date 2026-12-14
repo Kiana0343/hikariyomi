@@ -236,3 +236,42 @@
   font-size: 14px;
   line-height: 1.4;
 }
+
+/* ===== 地図で選ぶときの案内（js/ui/map-pick.js） ===== */
+.map-pick {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px + var(--tap) + 8px);
+  left: calc(env(safe-area-inset-left) + 10px);
+  right: calc(env(safe-area-inset-right) + 10px);
+  z-index: 7; /* 検索欄（6）より上 */
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius);
+  background: var(--c-ink);
+  color: var(--c-paper);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(28, 34, 48, 0.25);
+}
+.map-pick[hidden] { display: none; }
+.map-pick > svg { flex: none; color: var(--c-amber); }
+.map-pick__text { flex: 1; min-width: 0; }
+.map-pick__cancel {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(243, 238, 228, 0.5);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.app.is-picking .maplibregl-canvas-container { cursor: crosshair; }
+[data-tone="dark"] .map-pick { background: #EDE8DE; color: #1C2230; }
+[data-tone="dark"] .map-pick > svg { color: #9A6212; }
+[data-tone="dark"] .map-pick__cancel { border-color: rgba(28, 34, 48, 0.4); }

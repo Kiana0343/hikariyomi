@@ -14,5 +14,6 @@ import cautions from './cautions/panel.js';
 import fog from './fog/panel.js';
 import haze from './haze/panel.js';
 import stars from './stars/panel.js';
+import subject from './subject/panel.js';
 
-export const PANELS = [location, lightTimeline, weather, glow, fog, haze, stars, cautions, sun, moon];
+export const PANELS = [location, lightTimeline, weather, glow, fog, haze, stars, subject, cautions, sun, moon];
