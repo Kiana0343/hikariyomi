@@ -34,6 +34,22 @@ function lib() {
 // 天体の名前（ライブラリの呼び方に合わせる）
 export const BODY = Object.freeze({ sun: 'Sun', moon: 'Moon' });
 
+// 太陽系の外の決まった点（天の川の中心など）を、天体として使えるようにする。
+// ライブラリの「自分で決める星」（Star1〜Star8）の枠を、key ごとに1つ割り当てます。返した名前は position などにそのまま渡せます。
+//   raHours … 赤経（時、J2000）、decDeg … 赤緯（度、J2000）、distanceLy … 距離（光年）
+const STAR_SLOTS = ['Star1', 'Star2', 'Star3', 'Star4', 'Star5', 'Star6', 'Star7', 'Star8'];
+const starSlots = new Map();
+export function fixedBody(key, raHours, decDeg, distanceLy = 1000) {
+  let slot = starSlots.get(key);
+  if (!slot) {
+    slot = STAR_SLOTS[starSlots.size];
+    if (!slot) throw new Error('決まった点の枠（8つ）を使い切りました');
+    starSlots.set(key, slot);
+  }
+  lib().DefineStar(slot, raHours, decDeg, distanceLy);
+  return slot;
+}
+
 // 観測地（緯度・経度・海面からの高さ m）
 export function observer(lat, lon, heightM = 0) {
   return new (lib().Observer)(lat, lon, heightM);

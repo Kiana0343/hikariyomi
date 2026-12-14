@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.9.0',
+  version: '0.10.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -67,6 +67,10 @@ export const CONFIG = {
       'sun-now': { type: 'line', color: '#D08A1E', width: 4.5, casing: 'rgba(28,34,48,0.6)' },
       'moon-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#44628C' },
       'sun-hour': { type: 'circle', color: '#FFFFFF', radius: 3, stroke: '#B07614' },
+      // 天の川の中心（星空パネル）：淡いクリーム色を濃いふちで
+      'mw-path': { type: 'line', color: '#EAD9A8', width: 3, casing: 'rgba(28,34,48,0.7)' },
+      'mw-ray': { type: 'line', color: '#EAD9A8', width: 2.5, casing: 'rgba(28,34,48,0.7)' },
+      'mw-hour': { type: 'circle', color: '#1C2230', radius: 3, stroke: '#EAD9A8' },
     },
     // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
@@ -238,6 +242,28 @@ export const CONFIG = {
     glowAod: 0.5,
     glowFactor: 0.85,
     ridgesKm: [10, 30, 60, 100], // 「遠くの山の見え方」の図に描く山並みの距離
+  },
+
+  // 星空・天の川の目安（計算 js/calc/stars.js、表示 js/panels/stars/）
+  stars: {
+    // 天の川の中心（いて座 A* の付近。J2000 の赤経（時）・赤緯（度）・距離（光年））
+    galacticCenter: { ra: 17.761122, dec: -29.007806, ly: 26000 },
+    gcMinAlt: 10, // 天の川の中心が「見える」とみなす高さ（度）。低いと地上の明かりと大気に埋もれる
+    gcMinMinutes: 30, // この分数以上見えている夜を「見える夜」とする（次に見え始める日を探すとき）
+    stepMin: 10, // 夜の間の計算の間隔（分）
+    // 月明かり：月が出ていて、輝面比（低い月は lowFactor 倍）が faint 未満なら「小さい」、bright 以上なら「大きい」
+    moon: { faint: 0.1, bright: 0.4, lowAlt: 10, lowFactor: 0.6 },
+    // 雲（全雲量 %）：これ未満なら 0 点、以降 -1・-2・-3 点
+    cloud: [20, 50, 80],
+    // 段階（点の下限の大きい順）。暗い夜が 3点、天文薄明 2点から、月明かりと雲で引く
+    levels: [
+      { min: 3, key: 'high', label: 'とても良い' },
+      { min: 2, key: 'good', label: '良い' },
+      { min: 1, key: 'fair', label: 'いまいち' },
+      { min: -99, key: 'poor', label: '見えにくい' },
+    ],
+    outlookNights: 10, // この先の一覧の夜の数（雲が分かるのは天気の値がある日だけ）
+    searchDays: 370, // 天の川の中心が次に見え始める日を探す範囲
   },
 
   // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）

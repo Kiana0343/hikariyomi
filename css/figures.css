@@ -366,3 +366,31 @@
 .hz-ridge.is-gone { stroke: var(--hz-ridge); stroke-opacity: 0.25; stroke-dasharray: 3 3; stroke-width: 0.8; }
 .hz-label { fill: var(--c-ink); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(255, 255, 255, 0.75); stroke-width: 2.5px; }
 [data-tone="dark"] .hz-label { fill: #fff; stroke: rgba(0, 0, 0, 0.55); }
+
+/* ===== 夜の空（js/ui/night-figure.js） ===== */
+:root {
+  --nf-gc: #F2CE7E;
+  --nf-moon: #B9CCE6;
+  --nf-cloud: #6F7480;
+}
+:root[data-tone="dark"] {
+  --nf-gc: #E8BE62;
+  --nf-moon: #A9C0E0;
+  --nf-cloud: #AEB4C0;
+}
+.nf-svg .lb-seg { shape-rendering: crispEdges; }
+.nf-below { fill: rgba(0, 0, 0, 0.35); }
+.nf-grid { stroke: rgba(255, 255, 255, 0.16); stroke-width: 0.6; }
+.nf-min { stroke: rgba(255, 255, 255, 0.45); stroke-width: 0.8; stroke-dasharray: 3 3; }
+.nf-horizon { stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
+.nf-axis { fill: var(--text-sub); font-size: 9px; font-variant-numeric: tabular-nums; }
+.nf-tick { stroke: var(--text-sub); stroke-width: 0.8; }
+.nf-gcwin { fill: var(--nf-gc); fill-opacity: 0.16; }
+.nf-gc, .nf-moon { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.nf-gc { stroke: var(--nf-gc); stroke-width: 2.6; }
+.nf-moon { stroke: var(--nf-moon); stroke-width: 2; }
+.nf-gc.is-below, .nf-moon.is-below { stroke-width: 1.2; stroke-opacity: 0.45; stroke-dasharray: 3 3; }
+.nf-label { font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(14, 18, 25, 0.75); stroke-width: 2.5px; }
+.nf-label.is-gc { fill: var(--nf-gc); }
+.nf-label.is-moon { fill: var(--nf-moon); }
+.nf-cloud { fill: var(--nf-cloud); }
