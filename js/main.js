@@ -1,8 +1,8 @@
 // 起動の流れ：
 //   1. 設定（config.js）の色を CSS 変数に書き出す
-//   2. 状態の入れ物（store）を作る。共有 URL の項目 → 端末に保存した内容 → 既定値 の順に使う
+//   2. 状態の入れ物（store）を作る。共有 URL の項目 → 端末に保存した内容 → 既定値 の順に使う（被写体の向きも）
 //      表示モード（ライト・ダーク）をすぐに反映し、変わった内容は端末に保存する
-//   3. 下からのシート・時刻バー・検索欄を準備し、パネルを登録する
+//   3. 下からのシート・時刻バー・検索欄・「地図で選ぶ」の案内を準備し、パネルを登録する
 //   4. 天文計算のライブラリを読み込み始める（終わったらパネルとスライダーの色帯を描き直す）
 //   5. 地図を準備し、パネルが線を描く窓口（overlays）をつなぐ
 //   6. 「今の時刻」を1分ごとに進める（時刻バーで日時を選んでいる間は止める）
@@ -26,6 +26,8 @@ import { createStorage } from './core/storage.js';
 import { readUrlState, clearUrlState, buildShareUrl } from './core/url-state.js';
 import { createTheme } from './ui/theme.js';
 import { createSearchBox } from './ui/search-box.js';
+import { createMapPick } from './ui/map-pick.js';
+import { normalizeSubject } from './core/subject.js';
 
 // 1. 配色を CSS 変数へ（例：palette.ink → --c-ink）
 for (const [name, value] of Object.entries(CONFIG.palette)) {
@@ -50,6 +52,8 @@ const store = createStore({
   appearance: 'light', // 実際の見た目（light / dark）。js/ui/theme.js が決める
   mapAppearance: 'light', // 地図の見た目（dark はダークで地図も暗くするとき）。js/ui/theme.js が決める
   favorites: saved.favorites, // お気に入り地点 [{ id, name, memo, lat, lon }]
+  subject: shared.subject ?? normalizeSubject(saved.settings.subject), // 被写体の向き { mode: 'face'|'line', az }（js/core/subject.js）。決めていなければ null
+  mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
 });
 
 // 表示モードを画面に反映（端末の設定が変わったときも追いかける）
@@ -58,8 +62,8 @@ createTheme({ store, config: CONFIG });
 // 変わった内容を端末に保存する
 store.subscribe((state, prev) => {
   if (state.favorites !== prev.favorites) storage.save({ favorites: state.favorites });
-  if (state.theme !== prev.theme || state.basemap !== prev.basemap || state.darkMap !== prev.darkMap) {
-    storage.save({ settings: { ...storage.load().settings, theme: state.theme, basemap: state.basemap, darkMap: state.darkMap } });
+  if (state.theme !== prev.theme || state.basemap !== prev.basemap || state.darkMap !== prev.darkMap || state.subject !== prev.subject) {
+    storage.save({ settings: { ...storage.load().settings, theme: state.theme, basemap: state.basemap, darkMap: state.darkMap, subject: state.subject } });
   }
   if (state.location !== prev.location && state.location) {
     const { lat, lon, name } = state.location;
@@ -97,7 +101,8 @@ const registry = createPanelRegistry({ container: document.getElementById('panel
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
 createSearchBox({ el: document.getElementById('search'), store, config: CONFIG, api, toast });
-if (shared.location || shared.datetime) toast('共有された地点・日時を表示しています');
+createMapPick({ el: document.getElementById('app'), store, sheet });
+if (shared.location || shared.datetime || shared.subject) toast(shared.subject ? '共有された地点・日時・被写体の向きを表示しています' : '共有された地点・日時を表示しています');
 
 // 4. 天文計算のライブラリ（地図とは別に読み込み、失敗しても地図は使える）
 calc

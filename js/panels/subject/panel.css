@@ -1,0 +1,125 @@
+/* 被写体の向きと光パネルの見た目（光の種類の色は css/figures.css の --as-…） */
+
+/* 面・線の切り替え、線のときの撮る側 */
+.sj-mode, .sj-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.sj-sides[hidden] { display: none; }
+.sj-mode button, .sj-sides button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.sj-mode button small, .sj-sides button small { font-size: 11px; color: var(--text-sub); }
+.sj-mode button[aria-pressed="true"], .sj-sides button[aria-pressed="true"] {
+  border-color: var(--c-ink);
+  box-shadow: inset 0 0 0 1px var(--c-ink);
+}
+[data-tone="dark"] .sj-mode button[aria-pressed="true"],
+[data-tone="dark"] .sj-sides button[aria-pressed="true"] { border-color: var(--c-amber); box-shadow: inset 0 0 0 1px var(--c-amber); }
+
+/* コンパスの図と操作 */
+.sj-dialrow { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.sj-dial { cursor: crosshair; }
+.sj-ctrl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sj-dirlabel { margin: 0; font-size: 12px; font-weight: 700; color: var(--text-sub); }
+.sj-dir { margin: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.sj-dir b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.sj-dir small { font-size: 12px; color: var(--text-sub); }
+.sj-steps { display: flex; gap: 3px; }
+.sj-steps button, .sj-steps input {
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sj-steps button { flex: 1 1 0; padding: 0; cursor: pointer; }
+.sj-steps input { flex: 0 0 3.4em; width: 3.4em; padding: 0 2px; text-align: center; font-size: 16px; /* 16px 未満だと iPhone で拡大される */ }
+.sj-pick { width: 100%; min-height: 40px; font-size: 14px; }
+.sj-clear {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sj-clear[hidden] { display: none; }
+.sj-hint { margin-bottom: 8px; }
+
+.sj-result { margin-top: 6px; }
+.sj-result[hidden] { display: none; }
+
+/* 表示中の時刻の光 */
+.sj-now { display: flex; gap: 10px; align-items: stretch; margin: 4px 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.sj-now__sw { flex: none; width: 10px; border-radius: 3px; background: var(--surface-2); }
+.sj-now__sw.as-front { background: var(--as-front); }
+.sj-now__sw.as-oblique { background: var(--as-oblique); }
+.sj-now__sw.as-side { background: var(--as-side); }
+.sj-now__sw.as-semiback { background: var(--as-semiback); }
+.sj-now__sw.as-back { background: var(--as-back); }
+.sj-now__sw.as-top { background: var(--as-top); }
+.sj-now__body { min-width: 0; }
+.sj-now__body p { margin: 0; }
+.sj-now__when { font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.sj-now__kind { font-size: 18px; font-weight: 700; line-height: 1.35; }
+.sj-now__text { font-size: 13px; line-height: 1.55; }
+.sj-now[data-kind="none"] .sj-now__kind { color: var(--text-sub); font-size: 16px; }
+
+.panel--subject [data-jump] { cursor: pointer; }
+
+/* 時間帯の一覧（押すとその時刻へ） */
+.sj-runs__group + .sj-runs__group { margin-top: 8px; }
+.sj-runs__head { margin: 6px 0 4px; font-size: 13px; }
+.sj-runs__head small { margin-left: 6px; font-weight: 400; color: var(--text-sub); }
+.sj-runs ul, .sj-golden { margin: 0; padding: 0; list-style: none; }
+.sj-runs ul { display: flex; flex-direction: column; gap: 4px; }
+.sj-runs button, .sj-golden button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 40px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.sj-runs button[aria-current="true"] { border-color: var(--c-red); box-shadow: inset 0 0 0 1px var(--c-red); }
+.sj-run__kind { font-weight: 700; }
+.sj-run__time { font-variant-numeric: tabular-nums; }
+.sj-runs button { display: flex; width: 100%; }
+.sj-runs button small { margin-left: auto; font-size: 11px; color: var(--text-sub); }
+.sj-runs__none { font-size: 13px; color: var(--text-sub); }
+
+/* 朝・夕のゴールデンアワーの光 */
+.sj-golden { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.sj-golden button { display: flex; width: 100%; flex-wrap: nowrap; }
+.sj-golden button > span { flex: 1; min-width: 0; }
+.sj-golden button small { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.sj-golden button b { flex: none; }
+.sj-golden:empty { display: none; }
+
+.sj-foot { margin-top: 10px; }

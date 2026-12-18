@@ -20,6 +20,8 @@
 .ov-label--mw { background: #1C2230; color: #EAD9A8; border: 1px solid #EAD9A8; }
 [data-map="dark"] .ov-label--sun { background: #2A2416; color: #F0C47A; border-color: #B07614; }
 [data-map="dark"] .ov-label--moon { background: #1C2433; color: #B9CBE6; border-color: #5B7BA6; }
+.ov-label--subject { background: #FFFFFF; color: #8E2F25; border: 1px solid #C0473A; }
+[data-map="dark"] .ov-label--subject { background: #2A1C1B; color: #F0A89D; border-color: #E0705F; }
 
 /* 1時間ごとの数字（点の右上に小さく） */
 .ov-hour {

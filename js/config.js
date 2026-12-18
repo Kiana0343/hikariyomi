@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.10.0',
+  version: '0.11.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -71,6 +71,9 @@ export const CONFIG = {
       'mw-path': { type: 'line', color: '#EAD9A8', width: 3, casing: 'rgba(28,34,48,0.7)' },
       'mw-ray': { type: 'line', color: '#EAD9A8', width: 2.5, casing: 'rgba(28,34,48,0.7)' },
       'mw-hour': { type: 'circle', color: '#1C2230', radius: 3, stroke: '#EAD9A8' },
+      // 被写体の向き（被写体パネル）：正面の向き（面）と、線路・海岸線などの向き（線）
+      'subject-face': { type: 'line', color: '#C0473A', width: 3, casing: 'rgba(255,255,255,0.85)' },
+      'subject-line': { type: 'line', color: '#1C2230', width: 3, casing: 'rgba(255,255,255,0.85)', dash: [3, 1.5] },
     },
     // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
@@ -84,6 +87,8 @@ export const CONFIG = {
         'moon-now': { color: '#A9C0E0', casing: 'rgba(0,0,0,0.65)' },
         'moon-hour': { color: '#1C2230', stroke: '#A9C0E0' },
         'sun-hour': { color: '#1C2230', stroke: '#F0B24E' },
+        'subject-face': { color: '#E0705F', casing: 'rgba(0,0,0,0.65)' },
+        'subject-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
       },
     },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
@@ -266,6 +271,27 @@ export const CONFIG = {
     searchDays: 370, // 天の川の中心が次に見え始める日を探す範囲
   },
 
+  // 被写体の向きと光（計算 js/calc/aspect.js、表示 js/panels/subject/）。天文計算だけで、天気は使いません
+  //   被写体の「撮りたい面」が向いている方位（正面の向き）と、太陽の方位の差（0〜180°）で光の種類を決めます。
+  //   差が小さい ＝ 太陽がカメラの後ろ ＝ 順光、180° に近い ＝ 太陽が被写体の後ろ ＝ 逆光
+  aspect: {
+    // 差の上限（度）の小さい順。色は css/figures.css の --as-…
+    kinds: [
+      { max: 30, key: 'front', label: '順光', note: '太陽がカメラの後ろ。色がよく出て、影は少なめ' },
+      { max: 60, key: 'oblique', label: '斜光', note: '斜め前から。色と立体感が両立しやすい' },
+      { max: 120, key: 'side', label: 'サイド光', note: '横から。凹凸と影がはっきり出る' },
+      { max: 150, key: 'semiback', label: '半逆光', note: '斜め後ろから。輪郭が光り、正面は暗め' },
+      { max: 180, key: 'back', label: '逆光', note: '被写体の後ろから。シルエットや、葉・水の透ける光に' },
+    ],
+    // 太陽がこの高さ（度）以上なら、向きに関わらず「真上から」
+    top: { minAlt: 60, key: 'top', label: '真上から', note: '太陽が高く、立った面にはあまり光が当たらない' },
+    minAlt: 0, // 太陽の高さ（見かけ・度）がこれ未満なら直射は無い（山や建物で隠れる分はフェーズ3）
+    stepMin: 5, // 1日の計算の間隔（分）。境目の時刻はさらに細かく詰めます
+    yearStepMin: 30, // 1年の早見表の間隔（分）
+    yearDay: 15, // 1年の早見表で使う日（毎月この日）
+    stepButtons: [-5, -1, 1, 5], // 向きを少しずつ変えるボタン（度）
+  },
+
   // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）
   cautions: {
     // レンズの曇り：気温と露点の差（℃）。晴れて風の弱い夜は、レンズが空気より coolC ℃ 冷えるとみなして差から引く
@@ -311,7 +337,8 @@ export const CONFIG = {
   // URL で共有するときの項目名（js/core/url-state.js）
   //   例：?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山
   //   t は日本時間（timeZone）。「今」を見ているときは付けない
-  urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z' },
+  //   subject は被写体の向き：面なら dir=200（正面の向き）、線なら dir=L45（線の向き）
+  urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z', subject: 'dir' },
   urlCoordDigits: 5, // URL に入れる緯度・経度の小数点以下の桁（5桁 ≒ 1m）
 
   // 地名検索（js/api/geocode.js）。提供元はここで差し替え（設計書：個人利用の間は地理院、一般公開の前に見直す）
