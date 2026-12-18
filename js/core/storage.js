@@ -17,7 +17,7 @@ function emptyData() {
   return {
     v: FORMAT_VERSION,
     settings: {}, // { theme: 'auto' | 'light' | 'dark', basemap: 'pale', darkMap: true, subject: { mode, az } | null など }
-    favorites: [], // [{ id, name, memo, lat, lon, createdAt }]
+    favorites: [], // [{ id, name, memo, lat, lon, createdAt, subject? }]（subject は被写体の向き。js/core/favorite-subject.js）
     last: null, // 最後に見た地点 { lat, lon, name? }
   };
 }
@@ -90,7 +90,7 @@ export function findFavorite(favorites, loc) {
   );
 }
 
-export function newFavorite({ lat, lon, name, memo = '' }) {
+export function newFavorite({ lat, lon, name, memo = '', subject = null }) {
   const id = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { id, name, memo, lat, lon, createdAt: new Date().toISOString() };
+  return { id, name, memo, lat, lon, createdAt: new Date().toISOString(), subject };
 }

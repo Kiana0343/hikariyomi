@@ -147,6 +147,12 @@ export function createSearchBox({ el, store, config, api, toast }) {
     return `いまの地点から${azimuthName(azimuth)}へ ${d}`;
   }
 
+  // お気に入りに覚えている被写体の向き：「正面 南」「線 北東〜南西」
+  function subjectText(s) {
+    if (!s || !Number.isFinite(s.az)) return '';
+    return s.mode === 'line' ? `線 ${azimuthName(s.az)}〜${azimuthName((s.az + 180) % 360)}` : `正面 ${azimuthName(s.az)}`;
+  }
+
   // ===== お気に入りの一覧 =====
   function renderFavorites() {
     const favs = [...store.get().favorites].reverse(); // 新しく登録した順
@@ -155,7 +161,7 @@ export function createSearchBox({ el, store, config, api, toast }) {
     for (const f of favs) {
       const li = item({
         name: f.name,
-        sub: [f.memo, distanceText(f)].filter(Boolean).join('　'),
+        sub: [f.memo, subjectText(f.subject), distanceText(f)].filter(Boolean).join('　'),
         iconName: 'starFilled',
         onPick: () => pick({ lat: f.lat, lon: f.lon, name: f.name }, 'favorite'),
       });

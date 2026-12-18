@@ -28,6 +28,7 @@ import { createTheme } from './ui/theme.js';
 import { createSearchBox } from './ui/search-box.js';
 import { createMapPick } from './ui/map-pick.js';
 import { normalizeSubject } from './core/subject.js';
+import { linkFavoriteSubject, favoriteSubject } from './core/favorite-subject.js';
 
 // 1. 配色を CSS 変数へ（例：palette.ink → --c-ink）
 for (const [name, value] of Object.entries(CONFIG.palette)) {
@@ -52,9 +53,14 @@ const store = createStore({
   appearance: 'light', // 実際の見た目（light / dark）。js/ui/theme.js が決める
   mapAppearance: 'light', // 地図の見た目（dark はダークで地図も暗くするとき）。js/ui/theme.js が決める
   favorites: saved.favorites, // お気に入り地点 [{ id, name, memo, lat, lon }]
-  subject: shared.subject ?? normalizeSubject(saved.settings.subject), // 被写体の向き { mode: 'face'|'line', az }（js/core/subject.js）。決めていなければ null
+  // 被写体の向き { mode: 'face'|'line', az }（js/core/subject.js）。決めていなければ null。
+  //   共有 URL → 地点がお気に入りならその向き → 最後に決めた向き の順
+  subject: shared.subject ?? favoriteSubject(saved.favorites, shared.location ?? lastLocation) ?? normalizeSubject(saved.settings.subject),
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
 });
+
+// お気に入りの地点ごとに被写体の向きを覚える
+linkFavoriteSubject(store);
 
 // 表示モードを画面に反映（端末の設定が変わったときも追いかける）
 createTheme({ store, config: CONFIG });

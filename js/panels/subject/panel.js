@@ -17,6 +17,7 @@ import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { formatDate, formatTime, zonedParts } from '../../core/time.js';
 import { normalizeSubject, norm360 } from '../../core/subject.js';
+import { findFavorite } from '../../core/storage.js';
 
 const FROM_WORD = { right: '右から', left: '左から' };
 const MIN = 60000;
@@ -269,8 +270,9 @@ export default {
       $('.sj-dir small').textContent = '';
     }
     $('.sj-clear').hidden = !subject;
+    const isFav = Boolean(findFavorite(state.favorites, state.location));
     $('.sj-hint').textContent = subject
-      ? '図をなぞる・±ボタン・地図で、いつでも向きを変えられます。向きはこの端末に保存され、共有の URL にも入ります。'
+      ? `図をなぞる・±ボタン・地図で、いつでも向きを変えられます。${isFav ? 'この地点はお気に入りなので、向きはお気に入りにも覚えておき、次にこの地点を開いたときに戻します。' : '向きはこの端末に保存され、共有の URL にも入ります。お気に入りに入れると、地点ごとに向きを覚えます。'}`
       : mode === 'line'
         ? '線路や海岸線の向きを決めてください。図の上で線の向きに指をなぞるか、「地図で決める」で線の上の1点をタップします。'
         : '撮りたい面（建物の正面など）が向いている方角を決めてください。図の上でその方角に指を置くか、「地図で決める」で面の前（カメラを置く側）をタップします。';
