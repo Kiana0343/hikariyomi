@@ -97,9 +97,11 @@ export default {
         ctx.toast(`お気に入りは${ctx.config.storage.maxFavorites}件までです。検索欄の一覧から、要らないものを消してください`, 5000);
         return;
       }
-      const restored = this.removed && findFavorite([this.removed], loc) ? this.removed : null;
+      // 消した直後に入れ直したときは、元のお気に入り（名前・メモ）を戻す。向きは今の向き
+      const restored = this.removed && findFavorite([this.removed], loc) ? { ...this.removed, subject: ctx.store.get().subject } : null;
       const added =
-        restored ?? newFavorite({ lat: loc.lat, lon: loc.lon, name: loc.name || `地点 ${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}` });
+        restored ??
+        newFavorite({ lat: loc.lat, lon: loc.lon, name: loc.name || `地点 ${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`, subject: ctx.store.get().subject });
       this.removed = null;
       ctx.store.set({ favorites: [...favorites, added] });
       ctx.toast(`お気に入りに入れました：${added.name}`);
