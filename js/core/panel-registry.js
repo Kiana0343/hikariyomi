@@ -13,12 +13,14 @@
 //     mount(el, ctx) {},      // 最初に1回：el の中に HTML を作る
 //     update(state, ctx, prev) {}, // 地点や日時が変わるたびに呼ばれる（畳んでいる間も呼ばれる。地図の線を描き続けるため）
 //     unmount(ctx) {},        // 片付け（省略可）。地図に描いたものは ctx.overlays.clear(id) で消す
+//     onOpenChange(open, ctx) {}, // 見出しで畳んだ・開いたとき（省略可）。開いたときは、このあと update も呼ばれる
 //   }
 //
 // ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api, share, setSummary }
 //   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位・天気の値の読み取り
 //   overlays … 地図に線や点を描く窓口（js/map/overlays.js）。ctx.overlays.set(パネルの id, { origin, items })
 //   api      … データ取得層（js/api/index.js）。天気など、外のサービスへの問い合わせ
+//   isOpen() … このパネルが今開いているか（重いデータを開いたときだけ取りにいく、などに使う）
 //   setSummary(text, { tone, figure }) … 畳んだときに見出しの下に出す「要点の1行」（省略可）
 //       text   … 短い文（例：'晴れ 12℃・降水 10%'）。null や '' で消す
 //       tone   … 'good'（良い条件。琥珀色）・'warn'（注意。赤）・省略（ふつう）
@@ -181,6 +183,7 @@ export function createPanelRegistry({ container, store, ctx }) {
       // このパネル専用の道具箱：共通の ctx を引き継ぎ、要点の1行の窓口だけを足す
       entry.ctx = Object.create(ctx, {
         setSummary: { value: (text, opts) => setSummary(entry, text, opts) },
+        isOpen: { value: () => isOpen(panel.id) },
       });
       entry.toggle.addEventListener('click', () => {
         const open = !isOpen(panel.id);
@@ -206,6 +209,11 @@ export function createPanelRegistry({ container, store, ctx }) {
         const open = isOpen(entry.panel.id, state);
         if (open === isOpen(entry.panel.id, prev)) continue;
         applyOpen(entry, open);
+        try {
+          entry.panel.onOpenChange?.(open, entry.ctx);
+        } catch (err) {
+          console.error(`[panel:${entry.panel.id}] 畳む・開くでエラー`, err);
+        }
         // 畳んでいる間は幅が測れず、表のスクロール位置なども合わないので、開いたら描き直す
         if (open) render(entry, state, null);
       }

@@ -12,6 +12,7 @@
 //   ctx.calc.stars.nightPlan(...) … 星空・天の川の目安：暗い時間・月明かり・雲・天の川の中心（js/calc/stars.js。天文ライブラリを使う）
 //   ctx.calc.aspect.aspectDay(...) … 被写体の向きと光：順光・サイド光・逆光の時間帯、1年の早見表（js/calc/aspect.js。天文ライブラリを使う）
 //   ctx.calc.marine.tideExtremes(...) … 海辺の潮位・波：満潮・干潮の時刻、潮名、波の呼び方（js/calc/marine.js。潮名だけ天文ライブラリを使う）
+//   ctx.calc.horizon.horizonProfile(...) … 山の稜線（地平線のプロファイル）と、山に隠れる実際の日の出入り・山の影（js/calc/horizon.js。出入りは天文ライブラリを使う）
 //   ctx.calc.cautions.lensFogAt(...) … 撮影の注意：レンズの曇り・三脚ブレ（js/calc/cautions.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
@@ -30,6 +31,7 @@ import * as haze from './haze.js';
 import * as stars from './stars.js';
 import * as aspect from './aspect.js';
 import * as marine from './marine.js';
+import * as horizon from './horizon.js';
 
 export function createCalc(config) {
   return {
@@ -47,5 +49,6 @@ export function createCalc(config) {
     stars,
     aspect,
     marine,
+    horizon,
   };
 }

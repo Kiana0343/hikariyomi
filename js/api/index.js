@@ -12,13 +12,15 @@
 //     … 海の計算値：潮位・波・海面水温（Open-Meteo Marine＝Copernicus Marine ほか。js/api/marine.js）
 //   ctx.api.elevation.at({ lat, lon })
 //     … 地点の標高（国土地理院の標高タイル。js/api/elevation.js）。{ elevation, source }
+//   ctx.api.elevation.terrain({ lat, lon }, { onProgress })
+//     … 地点のまわり（150km 先まで）の標高をまとめて読み込み、どこの標高でも引ける道具を返す（山の稜線。js/api/elevation.js）
 //   ctx.api.geocode.search('富士山')
 //     … 地名検索（国土地理院。js/api/geocode.js）。[{ name, lat, lon, kind }]
 //
 // ここは通信だけで、計算や表示はしません。提供元を変えたいときは、このフォルダのファイルだけを差し替えます。
 
 import { fetchHourlyWeather, fetchPathClouds, fetchProfile } from './weather.js';
-import { fetchElevation } from './elevation.js';
+import { fetchElevation, fetchTerrain } from './elevation.js';
 import { fetchAirQuality } from './air.js';
 import { fetchMarine } from './marine.js';
 import { searchPlaces } from './geocode.js';
@@ -38,6 +40,7 @@ export function createApi(config) {
     },
     elevation: {
       at: (location) => fetchElevation(location, config),
+      terrain: (location, opts) => fetchTerrain(location, config, opts),
     },
     geocode: {
       search: (query) => searchPlaces(query, config),

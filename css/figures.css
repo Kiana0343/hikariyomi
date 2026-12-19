@@ -502,3 +502,70 @@
 .mr-dir path { stroke: var(--mr-line); stroke-width: 2.4; stroke-linecap: round; fill: none; }
 .mr-dir--swell path { stroke-width: 1.6; stroke-dasharray: 3 2.5; opacity: 0.75; }
 .mr-dir--swell .mr-arrow__head { opacity: 0.75; }
+
+/* ===== 山の稜線と太陽・月の通り道（js/ui/horizon-figure.js）と、1日の日差しの帯 ===== */
+:root {
+  --rg-sky: #F7F1E3;
+  --rg-land: #8C6A46;
+  --rg-land-top: #6E4F2C;
+  --rg-zero: rgba(28, 34, 48, 0.45);
+  --rg-sun: #D08A1E;
+  --rg-moon: #44628C;
+  --rg-shade: #7D7364;
+  --rg-moonhid: #B9C3D3;
+  --rg-text-halo: rgba(247, 241, 227, 0.9);
+}
+:root[data-tone="dark"] {
+  --rg-sky: #1B2233;
+  --rg-land: #5A4632;
+  --rg-land-top: #D9B98F;
+  --rg-zero: rgba(237, 232, 222, 0.45);
+  --rg-sun: #F0B24E;
+  --rg-moon: #A9C0E0;
+  --rg-shade: #57503F;
+  --rg-moonhid: #3A4256;
+  --rg-text-halo: rgba(27, 34, 51, 0.9);
+}
+.rg-svg { display: block; font-family: var(--font); }
+.rg-sky { fill: var(--rg-sky); }
+.rg-land { fill: var(--rg-land); fill-opacity: 0.9; }
+.rg-ridge { fill: none; stroke: var(--rg-land-top); stroke-width: 1.4; stroke-linejoin: round; }
+.rg-zero { stroke: var(--rg-zero); stroke-width: 1; stroke-dasharray: 4 3; }
+.rg-grid { stroke: rgba(127, 127, 127, 0.3); stroke-width: 0.6; }
+.rg-grid.is-faint { stroke-dasharray: 2 3; }
+.rg-axis { fill: var(--text-sub); font-size: 9px; font-family: var(--font-num); paint-order: stroke; stroke: var(--rg-text-halo); stroke-width: 2px; }
+.rg-dir { fill: var(--text); font-size: 11px; font-weight: 700; }
+.rg-frame { fill: none; stroke: var(--line); stroke-width: 1; }
+.rg-sun, .rg-moon { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rg-sun { stroke: var(--rg-sun); }
+.rg-moon { stroke: var(--rg-moon); }
+.rg-sun.is-hidden, .rg-moon.is-hidden { stroke-width: 1.4; stroke-dasharray: 3 3; opacity: 0.75; }
+.rg-sun-hour { fill: var(--surface); stroke: var(--rg-sun); stroke-width: 1.2; }
+.rg-moon-hour { fill: var(--surface); stroke: var(--rg-moon); stroke-width: 1.2; }
+.rg-sun-hour.is-hidden, .rg-moon-hour.is-hidden { opacity: 0.6; }
+.rg-hour { font-size: 9px; font-family: var(--font-num); paint-order: stroke; stroke: var(--rg-text-halo); stroke-width: 2.5px; }
+.rg-sun-text { fill: var(--rg-sun); }
+.rg-moon-text { fill: var(--rg-moon); }
+.rg-event { stroke: var(--surface); stroke-width: 1.5; }
+.rg-event.rg-sun-ev { fill: var(--rg-sun); }
+.rg-event.rg-moon-ev { fill: var(--rg-moon); }
+.rg-event-text { font-size: 11px; font-weight: 700; font-family: var(--font-num); paint-order: stroke; stroke: var(--rg-text-halo); stroke-width: 3px; }
+.rg-sun-ev-text { fill: var(--accent-text); }
+.rg-moon-ev-text { fill: var(--rg-moon); }
+.rg-peak { fill: var(--rg-land-top); }
+.rg-peak-text { fill: var(--text); font-size: 9px; font-family: var(--font-num); paint-order: stroke; stroke: var(--rg-text-halo); stroke-width: 2.5px; }
+.rg-sun-now { fill: var(--rg-sun); stroke: #1C2230; stroke-width: 1.4; }
+.rg-moon-now { fill: var(--moon-lit); stroke: var(--rg-moon); stroke-width: 1.6; }
+.rg-sun-now.is-hidden, .rg-moon-now.is-hidden { fill-opacity: 0.35; stroke-dasharray: 2 2; }
+.rg-now-text { fill: var(--text); font-size: 10px; font-family: var(--font-num); }
+
+/* 1日の日差しの帯：日が当たる・山の影・月が見える・月が隠れる */
+.hs-terrain--sun { fill: var(--band-golden); }
+.hs-terrain--shade { fill: var(--rg-shade); }
+.hs-terrain--moon { fill: var(--rg-moon); fill-opacity: 0.7; }
+.hs-terrain--moonhid { fill: var(--rg-moonhid); }
+.sw.rg-sw-sun { background: var(--band-golden); }
+.sw.rg-sw-shade { background: var(--rg-shade); }
+.sw.rg-sw-moon { background: var(--rg-moon); opacity: 0.7; }
+.sw.rg-sw-moonhid { background: var(--rg-moonhid); }
+.sw.rg-sw-land { background: var(--rg-land); }

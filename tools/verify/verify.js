@@ -4,6 +4,8 @@ import { CONFIG } from '../../js/config.js';
 import { loadAstronomy, searchMoonPhase } from '../../js/calc/astro-engine.js';
 import { sunDay } from '../../js/calc/sun.js';
 import { moonDay, moonAge } from '../../js/calc/moon.js';
+import { horizonProfile, horizonAt, bodyDay } from '../../js/calc/horizon.js';
+import { destination, inverse } from '../../js/calc/geo.js';
 import { zonedDate, formatTime } from '../../js/core/time.js';
 import { SOURCE, PLACES, SUN, MOON, PHASES } from './reference-data.js';
 
@@ -107,6 +109,61 @@ function runPhases() {
   });
 }
 
+// ===== 山の稜線（0.13.0〜）=====
+// 本物の地形の代わりに、式で作った地形（円すいの山・平らな海）で計算し、手計算の角度と比べる。
+// あわせて、山の無い海辺の「実際の日の出入り」が、暦（平らな地平線）とほぼ同じになることを確かめる
+const RAD = Math.PI / 180;
+function syntheticTerrain(lat, lon, heightFn) {
+  const fromMercator = (z, px, py) => {
+    const w = 256 * 2 ** z;
+    const n = Math.PI - (2 * Math.PI * py) / w;
+    return { lat: Math.atan(Math.sinh(n)) / RAD, lon: (px / w) * 360 - 180 };
+  };
+  return {
+    lat,
+    lon,
+    siteZ: heightFn(lat, lon),
+    maxZ: 4000,
+    sampleMercator: (z, px, py) => {
+      const p = fromMercator(z, px, py);
+      return heightFn(p.lat, p.lon);
+    },
+  };
+}
+const cone = (plat, plon, top, radiusM) => (la, lo) => Math.max(0, top * (1 - inverse(plat, plon, la, lo).distanceM / radiusM));
+// 手計算：地形の高さ h（m）、距離 d（m）、目の高さ eye（m）の見かけの角度
+function expectedAngle(h, d, eye) {
+  const k = CONFIG.horizon.refractionK;
+  const R = CONFIG.horizon.earthRadiusM;
+  return Math.atan((h - eye - (d * d * (1 - k)) / (2 * R)) / d) / RAD;
+}
+
+function runHorizon() {
+  const rows = [];
+  const site = { lat: 35.5, lon: 138.76 };
+  const eye = CONFIG.horizon.eyeHeightM;
+  const head = { place: '式で作った地形', date: '—', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' };
+  const cases = [
+    ['海（目の高さ1.6m）：水平線の見下ろす角度', () => 0, 90, -Math.sqrt((2 * eye * (1 - CONFIG.horizon.refractionK)) / CONFIG.horizon.earthRadiusM) / RAD],
+    ['東南東 10km に 2000m の山', ...(() => { const p = destination(site.lat, site.lon, 120, 10000); return [cone(p.lat, p.lon, 2000, 3000), 120, expectedAngle(2000, 10000, eye)]; })()],
+    ['東南東 100km に 3776m の山', ...(() => { const p = destination(site.lat, site.lon, 118, 100000); return [cone(p.lat, p.lon, 3776, 8000), 118, expectedAngle(3776, 100000, eye)]; })()],
+    ['標高1000m のとがった山頂：水平線の見下ろす角度', cone(site.lat, site.lon, 1000, 60), 200, -Math.sqrt((2 * (1000 + eye) * (1 - CONFIG.horizon.refractionK)) / CONFIG.horizon.earthRadiusM) / RAD],
+  ];
+  for (const [label, fn, az, expect] of cases) {
+    const prof = horizonProfile(syntheticTerrain(site.lat, site.lon, fn), CONFIG);
+    rows.push({ ...head, ...checkNum(`${label}（方位 ${az}°）`, Number(expect.toFixed(3)), horizonAt(prof, az), TOL.angle, 3) });
+  }
+  // 海辺の実際の日の出入り（山が無い）と、国立天文台の暦
+  for (const r of SUN) {
+    const p = PLACES[r.place];
+    const prof = horizonProfile(syntheticTerrain(p.lat, p.lon, () => 0), CONFIG);
+    const day = bodyDay(prof, 'sun', noonOf(r.date), CONFIG);
+    const h = { place: `${p.name}（海辺とみなす）`, date: r.date, url: r.url };
+    rows.push({ ...h, ...checkTime('実際の日の出', r.date, r.rise, day.rise?.time) }, { ...h, ...checkTime('実際の日の入り', r.date, r.set, day.set?.time) });
+  }
+  return rows;
+}
+
 function table(title, rows) {
   const pass = rows.filter((r) => r.ok).length;
   const body = rows
@@ -141,6 +198,7 @@ async function main() {
     ['太陽：日の出・南中・日の入り', runSun()],
     ['月：月の出・南中・月の入り・月齢', runMoon()],
     ['月の満ち欠け（朔弦望）', runPhases()],
+    ['山の稜線：式で作った地形の角度と、海辺の実際の日の出入り', runHorizon()],
   ];
   const ms = performance.now() - t0;
   const all = groups.flatMap(([, rows]) => rows);
