@@ -6,6 +6,7 @@ import { sunDay } from '../../js/calc/sun.js';
 import { moonDay, moonAge } from '../../js/calc/moon.js';
 import { horizonProfile, horizonAt, bodyDay } from '../../js/calc/horizon.js';
 import { destination, inverse } from '../../js/calc/geo.js';
+import { sightSection } from '../../js/calc/sightline.js';
 import { zonedDate, formatTime } from '../../js/core/time.js';
 import { SOURCE, PLACES, SUN, MOON, PHASES } from './reference-data.js';
 
@@ -164,6 +165,40 @@ function runHorizon() {
   return rows;
 }
 
+// 撮影地と被写体の見通し（0.14.0〜）：式で作った地形の上で、手計算と比べる
+function runSightline() {
+  const rows = [];
+  const site = { lat: 35.5, lon: 138.76 };
+  const eye = CONFIG.horizon.eyeHeightM;
+  const Rp = CONFIG.horizon.earthRadiusM / (1 - CONFIG.horizon.refractionK); // 光の曲がりを入れた見かけの地球の半径
+  const c = 1 / (2 * Rp);
+  const head = { place: '式で作った地形', date: '—', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' };
+  const section = (to, fn, fromZ, toZ) => ({ from: site, to, metersPerPixel: 10, fromZ, toZ, heightAt: fn });
+  // 海の上：目の高さ 1.6m から、D 先の被写体の下が水平線に隠れる高さ =（D − √(2R'h)）² ÷ 2R'
+  for (const km of [10, 30, 50, 100]) {
+    const D = km * 1000;
+    const r = sightSection(section(destination(site.lat, site.lon, 90, D), () => 0, 0, 0), { heightM: 1000 }, CONFIG);
+    const expect = (D - Math.sqrt(2 * Rp * eye)) ** 2 / (2 * Rp);
+    rows.push({ ...head, ...checkNum(`海の上 ${km}km 先：水平線に隠れる高さ`, Number(expect.toFixed(2)), r.hiddenM, 0.5, 2, 'm') });
+  }
+  // 100km 先の 3776m の山頂を見上げる角度
+  {
+    const r = sightSection(section(destination(site.lat, site.lon, 250, 100000), () => 0, 0, 3776), {}, CONFIG);
+    rows.push({ ...head, ...checkNum('100km 先の 3776m の山頂を見上げる角度', Number(expectedAngle(3776, 100000, eye).toFixed(3)), r.topAngle, 0.01, 3) });
+  }
+  // 20km 先の被写体（標高 0m）、10km 先に 500m のとがった尾根：被写体の位置で見える下限の標高
+  {
+    const to = destination(site.lat, site.lon, 30, 20000);
+    const peak = destination(site.lat, site.lon, 30, 10000);
+    const r = sightSection(section(to, cone(peak.lat, peak.lon, 500, 1000), 0, 0), { heightM: 1200 }, CONFIG);
+    const tanA = (500 - eye) / 10000 - c * 10000;
+    const expect = eye + 20000 * (tanA + c * 20000);
+    rows.push({ ...head, ...checkNum('10km 先の 500m の尾根の向こう 20km：見える下限の標高', Number(expect.toFixed(1)), r.limitZ, 1, 1, 'm') });
+    rows.push({ ...head, ...checkNum('同じ所に高さ 1200m の塔：見えている高さ', Number((1200 - expect).toFixed(1)), r.visibleM, 1, 1, 'm') });
+  }
+  return rows;
+}
+
 function table(title, rows) {
   const pass = rows.filter((r) => r.ok).length;
   const body = rows
@@ -199,6 +234,7 @@ async function main() {
     ['月：月の出・南中・月の入り・月齢', runMoon()],
     ['月の満ち欠け（朔弦望）', runPhases()],
     ['山の稜線：式で作った地形の角度と、海辺の実際の日の出入り', runHorizon()],
+    ['撮影地と被写体：式で作った地形の見通し', runSightline()],
   ];
   const ms = performance.now() - t0;
   const all = groups.flatMap(([, rows]) => rows);

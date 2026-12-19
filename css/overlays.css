@@ -2,7 +2,7 @@
    線の色・太さは js/config.js の mapOverlay.styles で決めます（地図の線は CSS ではなく MapLibre が描くため）。 */
 
 /* 共通：札や印をタップしても、地図のタップ（地点選び）が効くように */
-.ov-label, .ov-hour, .ov-icon { pointer-events: none; }
+.ov-label, .ov-hour, .ov-icon, .ov-mark { pointer-events: none; }
 
 /* 出・入りの時刻の札 */
 .ov-label {
@@ -50,6 +50,16 @@
 .ov-sun__rays line { stroke: #B07614; stroke-width: 2.2; stroke-linecap: round; }
 .ov-sun__disc { fill: #E2A13B; stroke: #1C2230; stroke-width: 1.6; }
 
+/* 地図の上の印（撮影地と被写体パネルの被写体の旗）。旗の竿の根もとが、その地点に来るようにずらす */
+.ov-mark { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+.ov-mark--target > svg { transform: translate(7px, -11px); }
+.ov-target__pole { stroke: #1C2230; stroke-width: 2; stroke-linecap: round; }
+.ov-target__flag { fill: #C0473A; stroke: #1C2230; stroke-width: 1.4; stroke-linejoin: round; }
+.ov-target__base { fill: #FFFFFF; stroke: #1C2230; stroke-width: 1.6; }
+[data-map="dark"] .ov-target__pole { stroke: #EDE8DE; }
+[data-map="dark"] .ov-target__flag { fill: #E0705F; stroke: #EDE8DE; }
+[data-map="dark"] .ov-target__base { fill: #1C2230; stroke: #EDE8DE; }
+
 /* パネルの説明文の中の、線の見本 */
 .map-key__line {
   display: inline-block;
@@ -64,8 +74,11 @@
 .map-key__line.is-moon-now { border-top-width: 4px; border-color: #44628C; }
 .map-key__line.is-moon-thin { border-color: #5B7BA6; }
 .map-key__line.is-ridge { border-color: #6E4F2C; }
+.map-key__line.is-target { border-color: #1C2230; }
+.map-key__line.is-target-hidden { border-color: #1C2230; border-top-style: dashed; opacity: 0.6; }
 /* 地図を暗くしているときの線の色（js/config.js の mapOverlay.themeStyles と同じ色） */
 [data-map="dark"] .map-key__line.is-sun-now { border-color: #F0B24E; }
 [data-map="dark"] .map-key__line.is-moon-now { border-color: #A9C0E0; }
 [data-map="dark"] .map-key__line.is-moon-thin { border-color: #8FA9CF; }
 [data-map="dark"] .map-key__line.is-ridge { border-color: #D9B98F; }
+[data-map="dark"] .map-key__line.is-target, [data-map="dark"] .map-key__line.is-target-hidden { border-color: #EDE8DE; }

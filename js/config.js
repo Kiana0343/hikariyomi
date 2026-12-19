@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.13.1',
+  version: '0.14.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -76,6 +76,8 @@ export const CONFIG = {
       'subject-line': { type: 'line', color: '#1C2230', width: 3, casing: 'rgba(255,255,255,0.85)', dash: [3, 1.5] },
       // 山の稜線（山の稜線と日の出入りパネル）：地平線を作っている地形の位置
       'horizon-ridge': { type: 'line', color: '#6E4F2C', width: 2, casing: 'rgba(255,255,255,0.75)' },
+      // 撮影地と被写体（撮影地と被写体パネル）：2点を結ぶ線。地面が見える区間は実線、手前の地形に隠れる区間は点線
+      'target-line': { type: 'line', color: '#1C2230', width: 2.5, casing: 'rgba(255,255,255,0.85)' },
     },
     // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
@@ -92,6 +94,7 @@ export const CONFIG = {
         'subject-face': { color: '#E0705F', casing: 'rgba(0,0,0,0.65)' },
         'subject-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
         'horizon-ridge': { color: '#D9B98F', casing: 'rgba(0,0,0,0.6)' },
+        'target-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
       },
     },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
@@ -239,6 +242,25 @@ export const CONFIG = {
     // パノラマの図：横は 1° あたりの幅（px）。拡大は横にスクロールして見る
     figure: { zoomPxPerDeg: 3, fitPxPerDeg: 0.95, height: 190, minTopDeg: 8, maxTopDeg: 40, marginDeg: 4 },
     notice: '国土地理院の標高データ（地面の高さ）から計算しています。建物や木は入っていないので、街の中や林の中では実際より早く日が出て遅く沈む結果になります。遠くの山は粗いデータで見ているため、少し低めに出ることがあります。',
+  },
+
+  // 撮影地と被写体の2点（通信 js/api/elevation.js の fetchSection、計算 js/calc/sightline.js、表示 js/panels/target/）
+  //   ピンの地点を「撮影地」、地図で選んだ点を「被写体」として、距離・方位・高低差と、2点を結ぶ線の地形の断面・見通しを出す。
+  //   地球の丸み・光の曲がり（refractionK）・目の高さは horizon と同じ値を使う
+  target: {
+    demId: 'dem_png', // 標高タイルの種類（horizon と同じ10mメッシュ）
+    maxZoom: 14, // いちばん細かいズーム（1画素 ≒ 8m）
+    minZoom: 8, // いちばん粗いズーム（1画素 ≒ 500m。300km 離れていても読める）
+    maxTiles: 48, // 1回に読む標高タイルの上限。線が長いと、これに収まるまでズームを下げる
+    concurrency: 6,
+    timeoutSec: 20,
+    minDistanceM: 50, // これより近い2点は断面を出さない（撮影地と同じ場所）
+    maxDistanceM: 300000, // これより遠い2点も断面を出さない（300km 先は地球の丸みでまず見えない）
+    nearSkipM: 30, // 撮影地のすぐ足元と、被写体のすぐ手前（この距離 m より近い所）は、見通しをさえぎるものとして数えない
+    maxHeightM: 1000, // 「被写体の高さ（地面から）」に入れられる上限（m）
+    // 断面図：幅は画面に合わせて伸び縮み（viewBox の幅）、縦は px
+    figure: { width: 340, height: 200, minSpanM: 60 },
+    notice: '国土地理院の標高データ（地面の高さ）から計算しています。建物や木は入っていないので、手前にビルや林があると実際には見えないことがあります。塔やビルが被写体なら「被写体の高さ」に地面からの高さを入れてください。2点が遠いほど粗いデータで見るため、細い尾根は低めに出ることがあります。',
   },
 
   // 大気質（通信 js/api/air.js）。Open-Meteo の Air Quality API（元のデータは Copernicus 大気監視サービス CAMS）
@@ -430,7 +452,7 @@ export const CONFIG = {
   //   例：?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山
   //   t は日本時間（timeZone）。「今」を見ているときは付けない
   //   subject は被写体の向き：面なら dir=200（正面の向き）、線なら dir=L45s135h45u45（線の向き・立ち位置・進行方向・上り。js/core/subject.js）
-  urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z', subject: 'dir' },
+  urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z', subject: 'dir', target: 'tg' },
   urlCoordDigits: 5, // URL に入れる緯度・経度の小数点以下の桁（5桁 ≒ 1m）
 
   // 地名検索（js/api/geocode.js）。提供元はここで差し替え（設計書：個人利用の間は地理院、一般公開の前に見直す）
@@ -517,7 +539,7 @@ export const CONFIG = {
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
-    { name: '標高タイル（地点の標高・山の稜線）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
+    { name: '標高タイル（地点の標高・山の稜線・2点の断面）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
     {
       name: 'Weather data by Open-Meteo.com',
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',

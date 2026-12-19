@@ -28,6 +28,7 @@ import { createTheme } from './ui/theme.js';
 import { createSearchBox } from './ui/search-box.js';
 import { createMapPick } from './ui/map-pick.js';
 import { normalizeSubject } from './core/subject.js';
+import { normalizeTarget } from './core/target.js';
 import { linkFavoriteSubject, favoriteSubject } from './core/favorite-subject.js';
 
 // 1. 配色を CSS 変数へ（例：palette.ink → --c-ink）
@@ -59,6 +60,8 @@ const store = createStore({
   subject: shared.subject ?? favoriteSubject(saved.favorites, shared.location ?? lastLocation) ?? normalizeSubject(saved.settings.subject),
   // パネルの畳む・開く { パネルの id: true（開く）/ false（畳む） }。書いていないパネルは config.panels.defaultOpen に従う
   panelsOpen: isPlainObject(saved.settings.panelsOpen) ? saved.settings.panelsOpen : {},
+  // 撮影地と被写体の「被写体」の地点 { lat, lon, heightM }（js/core/target.js）。撮影地はピン（location）。共有 URL → 最後に選んだ地点
+  target: shared.target ?? normalizeTarget(saved.settings.target, CONFIG),
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
   // 山の稜線パネルが計算した稜線 { key（地点の目印）, profile }。ほかのパネルが山の影に使う（js/calc/horizon.js の shadeFor）。保存はしない
   horizon: null,
@@ -78,6 +81,7 @@ store.subscribe((state, prev) => {
     state.basemap !== prev.basemap ||
     state.darkMap !== prev.darkMap ||
     state.subject !== prev.subject ||
+    state.target !== prev.target ||
     state.panelsOpen !== prev.panelsOpen
   ) {
     storage.save({
@@ -87,6 +91,7 @@ store.subscribe((state, prev) => {
         basemap: state.basemap,
         darkMap: state.darkMap,
         subject: state.subject,
+        target: state.target,
         panelsOpen: state.panelsOpen,
       },
     });
@@ -128,7 +133,10 @@ registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
 createSearchBox({ el: document.getElementById('search'), store, config: CONFIG, api, toast });
 createMapPick({ el: document.getElementById('app'), store, sheet });
-if (shared.location || shared.datetime || shared.subject) toast(shared.subject ? '共有された地点・日時・被写体の向きを表示しています' : '共有された地点・日時を表示しています');
+if (shared.location || shared.datetime || shared.subject || shared.target) {
+  const extra = [shared.subject && '被写体の向き', shared.target && '被写体の場所'].filter(Boolean).join('・');
+  toast(`共有された地点・日時${extra ? `・${extra}` : ''}を表示しています`);
+}
 
 // 4. 天文計算のライブラリ（地図とは別に読み込み、失敗しても地図は使える）
 calc

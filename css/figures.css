@@ -577,3 +577,49 @@
 .sw.rg-sw-moon { background: var(--rg-moon); opacity: 0.7; }
 .sw.rg-sw-moonhid { background: var(--rg-moonhid); }
 .sw.rg-sw-land { background: var(--rg-land); }
+
+/* ===== 撮影地と被写体のあいだの地形の断面（js/ui/section-figure.js） ===== */
+:root {
+  --sl-sky: #F7F1E3;
+  --sl-land: #A88A66;
+  --sl-ground: #5E4426;
+  --sl-ground-hidden: #8C7E6C;
+  --sl-sea: #5B7BA6;
+  --sl-water: #9DB4D3;
+  --sl-sight: #D08A1E;
+  --sl-hidden: #C0473A;
+  --sl-limit: #1C2230;
+  --sl-text-halo: rgba(247, 241, 227, 0.9);
+}
+[data-tone="dark"] {
+  --sl-sky: #1B2233;
+  --sl-land: #5A4632;
+  --sl-ground: #D9B98F;
+  --sl-ground-hidden: #8A7C68;
+  --sl-sea: #8FA9CF;
+  --sl-water: #2E4466;
+  --sl-sight: #F0B24E;
+  --sl-hidden: #E0705F;
+  --sl-limit: #EDE8DE;
+  --sl-text-halo: rgba(27, 34, 51, 0.9);
+}
+.sl-svg { font-family: var(--font); }
+.sl-sky { fill: var(--sl-sky); }
+.sl-grid { stroke: rgba(127, 127, 127, 0.28); stroke-width: 0.6; }
+.sl-sea { fill: none; stroke: var(--sl-sea); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.8; }
+.sl-land { fill: var(--sl-land); fill-opacity: 0.85; }
+.sl-water { fill: var(--sl-water); }
+.sl-ground { fill: none; stroke: var(--sl-ground); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.sl-ground.is-hidden { stroke: var(--sl-ground-hidden); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+.sl-limit { stroke: var(--sl-limit); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.7; }
+.sl-sight { stroke: var(--sl-sight); stroke-width: 2; stroke-linecap: round; }
+.sl-sight.is-hidden { stroke: var(--sl-hidden); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.sl-target { stroke: var(--sl-sight); stroke-width: 4; stroke-linecap: butt; }
+.sl-target.is-hidden { stroke: var(--sl-hidden); opacity: 0.85; }
+.sl-flag { fill: var(--sl-hidden); stroke: var(--sl-limit); stroke-width: 1; stroke-linejoin: round; }
+.sl-target-dot { fill: var(--sl-sky); stroke: var(--sl-limit); stroke-width: 1.4; }
+.sl-target-dot.is-hidden { stroke: var(--sl-hidden); }
+.sl-block { fill: var(--sl-hidden); stroke: var(--sl-sky); stroke-width: 1.2; }
+.sl-eye { fill: var(--c-amber); stroke: var(--sl-limit); stroke-width: 1.4; }
+.sl-axis { fill: var(--text-sub); font-size: 9px; font-family: var(--font-num); paint-order: stroke; stroke: var(--sl-text-halo); stroke-width: 2px; }
+.sl-label { fill: var(--text); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: var(--sl-text-halo); stroke-width: 2.5px; }
