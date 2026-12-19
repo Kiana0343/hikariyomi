@@ -7,6 +7,8 @@
 //   - 断面図：2点のあいだの地形・見通しの線・ぎりぎりの線（js/ui/section-figure.js）
 //   - 被写体の高さ（地面から）：塔・ビルなどは標高データに入っていないので、自分で足す
 //   - 地図：2点を結ぶ線（地面が見える区間は実線、隠れる区間は点線）と被写体の旗
+//   - 太陽・月が被写体に重なる日時（ダイヤモンド富士・パール富士のような撮影計画。0.15.0〜）：
+//     表示中の日から1年分を探して一覧に（押すとその日時へ）。計算は ctx.calc.alignment（js/calc/alignment.js）
 //
 // 被写体は store の target（js/core/target.js）。端末に保存し、共有 URL にも入れる（tg=…）。
 // 標高タイル（最大 48 枚）は、このパネルを開いているときだけ読みます（一度読んだ2点は覚えておく）。
@@ -16,6 +18,8 @@ import { icon } from '../../ui/icons.js';
 import { sectionFigureSvg } from '../../ui/section-figure.js';
 import { azimuthName, deg, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { dayRange, formatDate, formatTime } from '../../core/time.js';
+import { moonSvg } from '../../ui/moon-figure.js';
 import { normalizeTarget } from '../../core/target.js';
 
 // 距離：「850m」「12.3km」「128km」
@@ -38,6 +42,7 @@ export default {
   order: 19.6,
   css: true,
   requiresLocation: true,
+  usesCalc: true, // 太陽・月が重なる日の検索に天文計算を使う（読み込みが終わったら描き直す）
 
   mount(el, ctx) {
     const { config, store } = ctx;
@@ -78,6 +83,16 @@ export default {
               <span class="tg-scale"></span>
             </figcaption>
           </figure>
+
+          <h3 class="sub">太陽・月が被写体に重なる日（ダイヤモンド・パール）</h3>
+          <p class="tg-al-status"></p>
+          <p class="tg-al-warn" hidden></p>
+          <ul class="tg-al-list"></ul>
+          <div class="tg-al-tools">
+            <button type="button" class="tg-al-more" hidden></button>
+            <button type="button" class="btn tg-al-again" hidden>${icon('search', 18)}表示中の日から探し直す</button>
+          </div>
+          <p class="note">太陽・月の中心が被写体の方位を通る瞬間に、中心の高さと被写体の頂上の高さ（見上げる角度）がどれだけずれるかで分けています。◎ 頂上にぴったり（ずれが半径の ${Math.round(config.alignment.justRatio * 100)}% 以内）、○ 円盤が頂上にかかる、△ 少しずれる（直径の約2倍まで）。★ は何日か続けて近くを通るときの、いちばん近い日です。押すとその日時に移り、地図の太陽・月の線が被写体の方を向きます。</p>
         </div>
 
         <div class="tg-height">
@@ -104,6 +119,7 @@ export default {
     this.ctx = ctx;
     this.progress = null;
     this.cache = { key: null, section: null, heightM: null, result: null };
+    this.align = { key: null, from: null, data: null, running: false, showAll: false };
     const rerender = () => this.render(store.get(), ctx);
     this.section = createLoader({
       fetch: ({ from, to }) =>
@@ -155,6 +171,20 @@ export default {
     });
 
     this.$('.tg-clear').addEventListener('click', () => store.set({ target: null }));
+
+    // 太陽・月が重なる日：押すとその日時へ
+    this.$('.tg-al-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-time]');
+      if (b) store.set({ datetime: new Date(Number(b.dataset.time)), followNow: false });
+    });
+    this.$('.tg-al-more').addEventListener('click', () => {
+      this.align.showAll = !this.align.showAll;
+      this.render(store.get(), ctx);
+    });
+    this.$('.tg-al-again').addEventListener('click', () => {
+      this.align.key = null; // 表示中の日から探し直す
+      this.render(store.get(), ctx);
+    });
 
     // 被写体の高さ
     const input = this.$('#tg-height-input');
@@ -318,9 +348,115 @@ export default {
 
     // 要点の1行
     const verdictShort = result.state === 'full' ? '見通せる' : result.state === 'top' ? `上の${meters(result.visibleM)}が見える` : '地形に隠れて見えない';
-    ctx.setSummary?.(`${distText(D)}・${azimuthName(pair.azimuth)}（${Math.round(pair.azimuth)}°）・${verdictShort}`, { tone: result.state === 'hidden' ? 'warn' : result.state === 'full' ? 'good' : null });
+    const nextText = this.renderAlign(state, ctx, result, { from, to, key });
+    ctx.setSummary?.(`${distText(D)}・${azimuthName(pair.azimuth)}・${verdictShort}${nextText ? `・${nextText}` : ''}`, { tone: result.state === 'hidden' ? 'warn' : result.state === 'full' ? 'good' : null });
 
     this.drawMap(ctx, from, to, result);
+  },
+
+  // 太陽・月が被写体に重なる日（1年分）。次の重なり（要点の1行用の文字）を返す
+  renderAlign(state, ctx, result, { from, key }) {
+    const { config, calc, store } = ctx;
+    const tz = config.timeZone;
+    const cfg = config.alignment;
+    const $ = this.$;
+    const status = $('.tg-al-status');
+    const list = $('.tg-al-list');
+    const more = $('.tg-al-more');
+    const again = $('.tg-al-again');
+    const warn = $('.tg-al-warn');
+
+    // 注意：被写体が見えない、被写体の後ろにもっと高い山がある（山の稜線パネルで計算済みのとき）
+    const warns = [];
+    if (result.state === 'hidden') warns.push('被写体は手前の地形に隠れて見えないので、重なる時刻になっても見えません。');
+    const hz = state.horizon;
+    if (hz && hz.key === calc.horizon.profileKey(from)) {
+      const ridge = calc.horizon.horizonAt(hz.profile, result.azimuth);
+      const far = calc.horizon.distanceAt(hz.profile, result.azimuth) > result.distanceM * 1.05; // 稜線が被写体より向こうにある
+      if (far && ridge > result.topAngle + 0.3) warns.push(`被写体の向こうに、もっと高く見える山（見上げる角度 ${deg(ridge)}）があります。重なる時刻には、太陽・月はその山の後ろにあって見えません（山の稜線パネルの値）。`);
+    }
+    warn.hidden = !warns.length;
+    warn.textContent = warns.join('');
+
+    if (!calc.isReady()) {
+      status.textContent = '天文計算の準備をしています…';
+      list.innerHTML = '';
+      more.hidden = true;
+      again.hidden = true;
+      return '';
+    }
+
+    // 探す（地点・被写体・高さが変わったとき。始まりの日は、そのときの表示中の日）
+    const aKey = `${key}|${result.topZ.toFixed(1)}`;
+    const al = this.align;
+    if (al.key !== aKey) {
+      al.key = aKey;
+      al.from = dayRange(state.datetime, tz).start;
+      al.data = null;
+      al.running = true;
+      al.showAll = false;
+      const sight = { lat: from.lat, lon: from.lon, eyeZ: result.eyeZ, azimuth: result.azimuth, angle: result.topAngle };
+      const job = aKey;
+      // 画面に「探しています」を出してから計算する（0.2〜0.5秒ほどかかる）
+      setTimeout(() => {
+        if (al.key !== job) return;
+        try {
+          al.data = calc.alignment.alignmentSearch(sight, { from: al.from, days: cfg.days }, config);
+        } catch (err) {
+          console.error(err);
+          al.data = { error: true, events: [] };
+        }
+        al.running = false;
+        this.render(store.get(), ctx);
+      }, 30);
+    }
+    if (al.running || !al.data) {
+      status.textContent = '1年分の太陽と月の通り道を調べています…';
+      list.innerHTML = '';
+      more.hidden = true;
+      again.hidden = true;
+      return '';
+    }
+    if (al.data.error) {
+      status.textContent = '計算できませんでした。';
+      return '';
+    }
+
+    const { events, to } = al.data;
+    const lastDay = new Date(to.getTime() - 1);
+    status.textContent = `${formatDate(al.from, tz)}から1年（${formatDate(lastDay, tz)}まで）に、太陽・月の中心が被写体の頂上の近くを通る日です。`;
+    again.hidden = !(state.datetime < al.from || state.datetime > to);
+
+    // 出すもの：◎・○の日と、△でも続く日の中でいちばん近い日。「少しずれる日も出す」で全部
+    const main = events.filter((e) => e.grade !== 'near' || e.best);
+    const shown = (al.showAll ? events : main).slice(0, cfg.listMax);
+    const hiddenCount = events.length - main.length;
+    more.hidden = hiddenCount === 0;
+    more.textContent = al.showAll ? '少しずれる日を隠す' : `少しずれる日も出す（あと${hiddenCount}件）`;
+
+    const mark = { just: '◎', touch: '○', near: '△' };
+    const gradeText = { just: '頂上にぴったり', touch: '頂上にかかる', near: '少しずれる' };
+    const kindText = (e) => (e.kind === 'rise' ? '昇る' : '沈む');
+    const offsetText = (e) => (Math.abs(e.offset) < 0.005 ? '中心が頂上を通る' : `中心が頂上の ${Math.abs(e.offset).toFixed(2)}° ${e.offset > 0 ? '上' : '下'}を通る`);
+    list.innerHTML = shown.length
+      ? shown
+          .map((e) => {
+            const name = e.body === 'sun' ? 'ダイヤモンド' : 'パール';
+            const ic = e.body === 'sun' ? icon('sun', 18) : moonSvg({ fraction: e.moonFraction ?? 0.5, brightLimbAngle: (e.moonAge ?? 0) < 14.77 ? 270 : 90, size: 18, title: '月の形' });
+            const moonNote = e.body === 'moon' ? `・月齢 ${e.moonAge != null ? e.moonAge.toFixed(1) : '—'}（${Math.round((e.moonFraction ?? 0) * 100)}%）${e.sunAltitude > cfg.brightSunDeg ? (e.sunAltitude > 0 ? '・昼（空が明るい）' : '・薄明') : ''}` : '';
+            const isNow = Math.abs(state.datetime - e.time) < 30 * 60000;
+            return `<li><button type="button" class="tg-al-item tg-al-item--${e.body} is-${e.grade}${isNow ? ' is-now' : ''}" data-time="${e.time.getTime()}">
+              <span class="tg-al-mark" aria-label="${gradeText[e.grade]}">${mark[e.grade]}</span>
+              <span class="tg-al-icon">${ic}</span>
+              <span class="tg-al-main"><b>${escapeHtml(formatDate(e.time, tz))} ${formatTime(e.time, tz)}</b><span>${name}・${kindText(e)}・${gradeText[e.grade]}${e.best ? ' ★' : ''}</span><small>${escapeHtml(offsetText(e) + moonNote)}</small></span>
+            </button></li>`;
+          })
+          .join('')
+      : `<li class="tg-al-none">この1年には、太陽・月が被写体の頂上の近く（±${cfg.maxOffsetDeg}°）を通る日がありません。${result.topAngle > 60 ? '被写体を見上げる角度が大きすぎます。' : ''}</li>`;
+
+    // 要点の1行：表示中の時刻より後の、いちばん近い◎・○
+    const next = events.find((e) => e.time > state.datetime && e.grade !== 'near');
+    return next ? `次の${next.body === 'sun' ? 'ダイヤモンド' : 'パール'} ${formatDate(next.time, tz, { year: false, weekday: false })} ${formatTime(next.time, tz)}` : '';
   },
 
   // 地図：2点を結ぶ線（地面が見える区間は実線、隠れる区間は点線）と被写体の旗

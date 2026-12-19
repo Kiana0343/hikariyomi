@@ -19,6 +19,10 @@
 //   inSpans(spans, time)                … その時刻が時間帯の一覧 [{ start, end }] のどれかに入っているか
 //   splitRuns(runs, hidden, extra)      … 時間帯の一覧から、山に隠れている部分を切り出して { ...extra } に置き換える
 //
+// ダイヤモンド富士・パール富士の検索（js/calc/alignment.js、0.15.0〜）とも分け合う
+//   refraction(g, config)               … 大気差（度）。大気差を含まない高さ g（度）→ 見かけで持ち上がる量
+//   semiDiameter('sun'|'moon', distanceKm, config) … 見かけの半径（度）
+//
 // 見え方の決め方
 //   - 地形の見かけの角度 = atan((地形の高さ − 目の高さ − 地球の丸みで下がる分) / 距離)
 //     地球の丸みで下がる分は 距離² ÷ (2 × 地球の半径) × (1 − k)。k は地上の景色の光の曲がり（config.horizon.refractionK）
@@ -232,7 +236,7 @@ export function peaks(profile, count = 4, { windowDeg = 12, minRiseDeg = 0.3 } =
 
 // ===== 太陽・月が見えるか =====
 
-function semiDiameter(body, distanceKm, config) {
+export function semiDiameter(body, distanceKm, config) {
   const r = body === 'sun' ? config.astro.sunRadiusKm : MOON_RADIUS_KM;
   return Math.atan(r / distanceKm) / RAD;
 }
@@ -244,7 +248,7 @@ const saemundsson = (g) => {
   return 1.02 / Math.tan((h + 10.3 / (h + 5.11)) * RAD) / 60;
 };
 let refrScale = null;
-function refraction(g, config) {
+export function refraction(g, config) {
   if (refrScale == null) refrScale = config.astro.refractionDeg / saemundsson(-config.astro.refractionDeg);
   return g > 89 ? 0 : saemundsson(g) * refrScale;
 }

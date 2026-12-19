@@ -1,12 +1,13 @@
 // 検証ページの本体：reference-data.js の値と、アプリの計算（js/calc/）の結果を比べて表にします。
 
 import { CONFIG } from '../../js/config.js';
-import { loadAstronomy, searchMoonPhase } from '../../js/calc/astro-engine.js';
+import { loadAstronomy, searchMoonPhase, BODY, observer, position } from '../../js/calc/astro-engine.js';
 import { sunDay } from '../../js/calc/sun.js';
 import { moonDay, moonAge } from '../../js/calc/moon.js';
-import { horizonProfile, horizonAt, bodyDay } from '../../js/calc/horizon.js';
+import { horizonProfile, horizonAt, bodyDay, refraction } from '../../js/calc/horizon.js';
 import { destination, inverse } from '../../js/calc/geo.js';
-import { sightSection } from '../../js/calc/sightline.js';
+import { sightSection, pairInfo } from '../../js/calc/sightline.js';
+import { alignmentSearch } from '../../js/calc/alignment.js';
 import { zonedDate, formatTime } from '../../js/core/time.js';
 import { SOURCE, PLACES, SUN, MOON, PHASES } from './reference-data.js';
 
@@ -199,6 +200,49 @@ function runSightline() {
   return rows;
 }
 
+// 太陽・月が被写体に重なる日時の検索（0.15.0〜）
+//   1. 決めた時刻の太陽・月の方位と見かけの高さに「被写体」を置き、検索でその時刻が見つかるか（1秒以内で合格）
+//   2. 参考：田貫湖のダイヤモンド富士（毎年4月20日・8月20日ごろと紹介されている）の日付（±3日で合格。
+//      湖岸を 300m 動くと日付が3日ほど変わり、紹介する記事でも 4月20日・4月24日と分かれるため）
+function runAlignment() {
+  const rows = [];
+  const tokyo = { lat: 35.6895, lon: 139.6917 };
+  const eyeZ = 40;
+  const cases = [
+    ['太陽・夕方（高さ 2° ほど）', 'sun', '2027-02-08', '16:55'],
+    ['太陽・朝（高さ 10° ほど）', 'sun', '2027-05-15', '5:20'],
+    ['月・昇る途中（高さ 5° ほど）', 'moon', '2027-03-22', '18:40'],
+    ['月・高い所（高さ 40° ほど）', 'moon', '2027-08-15', '23:00'],
+  ];
+  const obs = observer(tokyo.lat, tokyo.lon, eyeZ);
+  for (const [label, body, date, hm] of cases) {
+    const t = toDate(date, hm);
+    const p = position(BODY[body], t, obs, { refraction: false });
+    const angle = p.altitude + refraction(p.altitude, CONFIG);
+    const res = alignmentSearch({ ...tokyo, eyeZ, azimuth: p.azimuth, angle }, { from: new Date(t.getTime() - 2 * 86400000), days: 4, bodies: [body] }, CONFIG);
+    const hit = res.events.reduce((best, e) => (!best || Math.abs(e.time - t) < Math.abs(best.time - t) ? e : best), null);
+    const h = { place: '東京（式で置いた被写体）', date, url: 'https://eco.mtk.nao.ac.jp/koyomi/' };
+    rows.push({ ...h, ...checkNum(`${label}：見つけた時刻のずれ（${hm}）`, 0, hit ? (hit.time - t) / 1000 : null, 1, 1, '秒') });
+    rows.push({ ...h, ...checkNum(`${label}：高さのずれ`, 0, hit ? hit.offset : null, 0.01, 3) });
+  }
+  // 参考：田貫湖（北岸、標高 約660m）から富士山頂（3776m）。ダイヤモンド富士は毎年4月20日・8月20日ごろ
+  {
+    const site = { lat: 35.3446, lon: 138.5567 };
+    const fuji = { lat: 35.360625, lon: 138.727363 };
+    const { distanceM, azimuth } = pairInfo(site, fuji);
+    const eye = 660 + CONFIG.horizon.eyeHeightM;
+    const angle = expectedAngle(3776, distanceM, eye);
+    const res = alignmentSearch({ ...site, eyeZ: eye, azimuth, angle }, { from: toDate('2027-01-01', '0:00'), days: 365, bodies: ['sun'] }, CONFIG);
+    const url = 'https://gurutabi.gnavi.co.jp/a/a_1976/';
+    for (const [md, ref] of [['4月', '2027-04-20'], ['8月', '2027-08-20']]) {
+      const best = res.events.filter((e) => e.best && formatTime(e.time, TZ) < '7:00' && Math.abs(e.time - toDate(ref, '6:00')) < 20 * 86400000)[0];
+      const diffDays = best ? (best.time - toDate(ref, '6:00')) / 86400000 : null;
+      rows.push({ place: '田貫湖（参考）', date: ref, url, ...checkNum(`${md}のダイヤモンド富士：紹介されている日との差（${best ? formatTime(best.time, TZ) : '—'}）`, 0, diffDays == null ? null : Math.round(diffDays), 3, 0, '日') });
+    }
+  }
+  return rows;
+}
+
 function table(title, rows) {
   const pass = rows.filter((r) => r.ok).length;
   const body = rows
@@ -235,6 +279,7 @@ async function main() {
     ['月の満ち欠け（朔弦望）', runPhases()],
     ['山の稜線：式で作った地形の角度と、海辺の実際の日の出入り', runHorizon()],
     ['撮影地と被写体：式で作った地形の見通し', runSightline()],
+    ['太陽・月が被写体に重なる日時（ダイヤモンド・パール）', runAlignment()],
   ];
   const ms = performance.now() - t0;
   const all = groups.flatMap(([, rows]) => rows);
