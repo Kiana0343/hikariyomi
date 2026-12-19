@@ -8,6 +8,8 @@ import { horizonProfile, horizonAt, bodyDay, refraction } from '../../js/calc/ho
 import { destination, inverse } from '../../js/calc/geo.js';
 import { sightSection, pairInfo } from '../../js/calc/sightline.js';
 import { alignmentSearch } from '../../js/calc/alignment.js';
+import { prepareBuildings, shadowLength, shadowVector, shadeAt, localToLonLat } from '../../js/calc/buildings.js';
+import { ecefToGeodetic, geodeticToEcef } from '../../js/api/b3dm.js';
 import { zonedDate, formatTime } from '../../js/core/time.js';
 import { SOURCE, PLACES, SUN, MOON, PHASES } from './reference-data.js';
 
@@ -243,6 +245,58 @@ function runAlignment() {
   return rows;
 }
 
+// 建物と影（0.16.0〜）：影の長さ・地点が影に入る太陽の高さを手計算と比べる。3D Tiles の座標（地球の中心からの xyz）の直し方も
+function runBuildings() {
+  const rows = [];
+  const head = { place: '式で作った建物', date: '—', url: 'https://www.mlit.go.jp/plateau/' };
+  // 高さ 10m の建物の影の長さ = 10 ÷ tan(太陽の高さ)
+  for (const alt of [15, 30, 45, 60]) {
+    const expect = 10 / Math.tan((alt * Math.PI) / 180);
+    rows.push({ ...head, ...checkNum(`高さ 10m・太陽の高さ ${alt}°：影の長さ`, Number(expect.toFixed(2)), shadowLength(10, { azimuth: 180, altitude: alt }, CONFIG), 0.01, 2, 'm') });
+  }
+  // 影の向き：太陽が南西（225°）なら影は北東（45°）
+  {
+    const v = shadowVector({ azimuth: 225, altitude: 30 }, CONFIG);
+    const az = ((Math.atan2(v.x, v.y) * 180) / Math.PI + 360) % 360;
+    rows.push({ ...head, ...checkNum('太陽が南西（225°）：影の向き', 45, az, 0.001, 3) });
+  }
+  // 地点の南 15〜25m に高さ 20m の建物（10m 四方）。太陽が真南のとき、地点が影から出る太陽の高さ = atan(20 ÷ 15)
+  {
+    const site = { lat: 35.6895, lon: 139.6917 };
+    const box = (x0, x1, y0, y1, h) => {
+      const v = [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]];
+      const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+      const tri = [];
+      for (const t of f) for (const k of t) {
+        const [lon, lat] = localToLonLat(site, v[k][0], v[k][1]);
+        tri.push(lon, lat, 40 + v[k][2]);
+      }
+      return { key: 'box', tri: new Float64Array(tri) };
+    };
+    const model = prepareBuildings([box(-5, 5, -25, -15, 20)], site, CONFIG);
+    let lo = 1;
+    let hi = 89;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2;
+      if (shadeAt(model, 0, 0, shadowVector({ azimuth: 180, altitude: m }, CONFIG)).shaded) lo = m;
+      else hi = m;
+    }
+    const expect = (Math.atan2(20, 15) * 180) / Math.PI;
+    rows.push({ ...head, ...checkNum('南 15m の高さ 20m の建物：地点が影から出る太陽の高さ', Number(expect.toFixed(3)), (lo + hi) / 2, 0.01, 3) });
+    rows.push({ ...head, ...checkNum('同じ建物の高さ（足元からの屋上の高さ）', 20, model.items[0].top, 0.01, 2, 'm') });
+  }
+  // 地球の中心からの xyz（3D Tiles の座標）→ 緯度・経度・高さ（GRS80）
+  {
+    const h2 = { place: '地球の座標の換算', date: '—', url: 'https://www.gsi.go.jp/sokuchikijun/datum-main.html' };
+    rows.push({ ...h2, ...checkNum('赤道・経度0°・高さ0m の x（長半径）', 6378137, geodeticToEcef(0, 0, 0)[0], 0.001, 3, 'm') });
+    rows.push({ ...h2, ...checkNum('北極・高さ0m の z（短半径）', 6356752.314, geodeticToEcef(90, 0, 0)[2], 0.001, 3, 'm') });
+    const g = ecefToGeodetic(...geodeticToEcef(35.6895, 139.6917, 40));
+    rows.push({ ...h2, ...checkNum('東京（高さ 40m）を xyz にして戻したときの高さ', 40, g.h, 0.001, 3, 'm') });
+    rows.push({ ...h2, ...checkNum('同じく緯度のずれ（m に直して）', 0, (g.lat - 35.6895) * 111000, 0.001, 4, 'm') });
+  }
+  return rows;
+}
+
 function table(title, rows) {
   const pass = rows.filter((r) => r.ok).length;
   const body = rows
@@ -280,6 +334,7 @@ async function main() {
     ['山の稜線：式で作った地形の角度と、海辺の実際の日の出入り', runHorizon()],
     ['撮影地と被写体：式で作った地形の見通し', runSightline()],
     ['太陽・月が被写体に重なる日時（ダイヤモンド・パール）', runAlignment()],
+    ['建物と影：影の長さ・向き、影に入る太陽の高さ、3D Tiles の座標', runBuildings()],
   ];
   const ms = performance.now() - t0;
   const all = groups.flatMap(([, rows]) => rows);

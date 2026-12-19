@@ -18,5 +18,6 @@ import subject from './subject/panel.js';
 import marine from './marine/panel.js';
 import horizon from './horizon/panel.js';
 import target from './target/panel.js';
+import buildings from './buildings/panel.js';
 
-export const PANELS = [location, lightTimeline, weather, glow, fog, haze, stars, subject, marine, horizon, target, cautions, sun, moon];
+export const PANELS = [location, lightTimeline, weather, glow, fog, haze, stars, subject, marine, horizon, target, buildings, cautions, sun, moon];

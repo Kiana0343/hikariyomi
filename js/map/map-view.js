@@ -5,6 +5,8 @@
 //   - store の地点・背景地図が変わったら、ピンと背景地図を更新する
 //   - 地図のタップ以外（検索・お気に入り・現在地・共有URL）で地点が変わったら、その場所へ地図を動かす
 //   - 地図の見た目（mapAppearance：ダークで「地図も暗くする」のとき dark）が変わったら、背景地図の明るさ・色を変える
+//   - setPitch(度)：地図を傾ける（建物と影パネルの「立体で見る」）。傾けている間だけ、2本指の上下で傾きを変えられる。
+//     北が上のまま（回転はしない）。0 で真上からに戻す
 
 import { buildStyle, setBasemap, setBasemapAppearance } from './basemaps.js';
 import { BasemapControl, LocateControl, ThemeControl } from './controls.js';
@@ -96,5 +98,12 @@ export async function createMapView({ container, config, store, toast, coveredHe
   store.subscribe(apply);
   apply(store.get(), null);
 
-  return { map, ml };
+  const setPitch = (deg) => {
+    const p = Math.max(0, Math.min(60, Number(deg) || 0));
+    if (p > 0) map.touchPitch.enable();
+    else map.touchPitch.disable();
+    if (Math.abs(map.getPitch() - p) > 0.5) map.easeTo({ pitch: p, bearing: 0, duration: 600 });
+  };
+
+  return { map, ml, setPitch };
 }

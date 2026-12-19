@@ -623,3 +623,44 @@
 .sl-eye { fill: var(--c-amber); stroke: var(--sl-limit); stroke-width: 1.4; }
 .sl-axis { fill: var(--text-sub); font-size: 9px; font-family: var(--font-num); paint-order: stroke; stroke: var(--sl-text-halo); stroke-width: 2px; }
 .sl-label { fill: var(--text); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: var(--sl-text-halo); stroke-width: 2.5px; }
+
+/* ===== 建物と影（js/ui/shadow-figure.js の影の長さの図と、1日の日差しの帯） ===== */
+:root {
+  --bd-sky: #F7F1E3;
+  --bd-ground: #E6DDCB;
+  --bd-bldg: #CFC6B5;
+  --bd-bldg-line: #6F6656;
+  --bd-shadow: #3B4560;
+  --bd-ray: #D08A1E;
+  --bd-text-halo: rgba(247, 241, 227, 0.9);
+}
+:root[data-tone="dark"] {
+  --bd-sky: #1B2233;
+  --bd-ground: #2A3142;
+  --bd-bldg: #5D6577;
+  --bd-bldg-line: #A9B0BE;
+  --bd-shadow: #56658A;
+  --bd-ray: #F0B24E;
+  --bd-text-halo: rgba(27, 34, 51, 0.9);
+}
+.bd-fig-svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.bd-fig-sky { fill: var(--bd-sky); }
+.bd-fig-ground { fill: var(--bd-ground); }
+.bd-fig-groundline { stroke: var(--bd-bldg-line); stroke-width: 1; }
+.bd-fig-bldg { fill: var(--bd-bldg); stroke: var(--bd-bldg-line); stroke-width: 1.2; }
+.bd-fig-win { stroke: var(--bd-bldg-line); stroke-width: 1.6; opacity: 0.55; }
+.bd-fig-dim { fill: none; stroke: var(--text-sub); stroke-width: 1; }
+.bd-fig-shadow { fill: var(--bd-shadow); opacity: 0.75; }
+.bd-fig-shadow-fade { fill: var(--bd-ground); opacity: 0.6; }
+.bd-fig-ray { stroke: var(--bd-ray); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.bd-fig-sun { fill: var(--bd-ray); stroke: var(--bd-sky); stroke-width: 2; }
+.bd-fig-arc { fill: none; stroke: var(--text-sub); stroke-width: 1; }
+.bd-fig-label { fill: var(--text-sub); font-size: 11px; font-family: var(--font-num); paint-order: stroke; stroke: var(--bd-text-halo); stroke-width: 2.5px; }
+.bd-fig-label.is-strong { fill: var(--text); font-weight: 700; }
+/* 1日の日差しの帯：日が当たる・建物の影・山の影 */
+.hs-bldg--sun { fill: var(--band-golden); }
+.hs-bldg--shade { fill: var(--bd-shadow); fill-opacity: 0.8; }
+.hs-bldg--ridge { fill: var(--rg-shade); }
+.sw.bd-sw-sun { background: var(--band-golden); }
+.sw.bd-sw-shade { background: var(--bd-shadow); opacity: 0.8; }
+.sw.bd-sw-ridge { background: var(--rg-shade); }

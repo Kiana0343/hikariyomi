@@ -82,3 +82,9 @@
 [data-map="dark"] .map-key__line.is-moon-thin { border-color: #8FA9CF; }
 [data-map="dark"] .map-key__line.is-ridge { border-color: #D9B98F; }
 [data-map="dark"] .map-key__line.is-target, [data-map="dark"] .map-key__line.is-target-hidden { border-color: #EDE8DE; }
+/* 建物と影（js/config.js の mapOverlay.styles の building・building-shadow と同じ色） */
+.map-key__box { display: inline-block; width: 14px; height: 10px; margin: 0 4px 0 2px; vertical-align: middle; border-radius: 1px; }
+.map-key__box.is-building { background: #DCCDAE; border: 1px solid #8D7F62; }
+.map-key__box.is-shadow { background: rgba(36, 54, 106, 0.42); }
+[data-map="dark"] .map-key__box.is-building { background: #7A7466; border-color: #B5AD9C; }
+[data-map="dark"] .map-key__box.is-shadow { background: rgba(0, 0, 0, 0.55); }

@@ -118,6 +118,16 @@ const timeControl = createTimeControl({ el: document.getElementById('time-contro
 const overlays = createOverlays({ config: CONFIG }); // 地図の準備ができる前に描いた分は、準備ができてから出る
 const api = createApi(CONFIG); // データ取得（天気・地名検索など）
 let mapRef = null; // 地図の準備ができたら入る（共有 URL にズームを入れるため）
+// 地図の見え方をパネルから変える窓口（建物と影パネルの「立体で見る」）。地図の準備ができる前に頼まれた分は、準備ができてから
+let mapSetPitch = null;
+let pendingPitch = null;
+const view = {
+  setPitch: (deg) => {
+    if (mapSetPitch) mapSetPitch(deg);
+    else pendingPitch = deg;
+  },
+  pitch: () => mapRef?.getPitch() ?? pendingPitch ?? 0,
+};
 // 共有用の URL を作る道具（地点パネルの「共有」ボタンが使う）
 //   name を渡すと、その名前を URL に入れる（お気に入りの名前など）
 const share = {
@@ -127,7 +137,7 @@ const share = {
     return buildShareUrl({ ...state, location }, CONFIG, { zoom: mapRef?.getZoom() });
   },
 };
-const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api, share };
+const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api, share, view };
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
@@ -159,8 +169,10 @@ createMapView({
   coveredHeight: () => sheet.coveredHeight(),
   initialZoom: shared.zoom,
 })
-  .then(({ map, ml }) => {
+  .then(({ map, ml, setPitch }) => {
     mapRef = map;
+    mapSetPitch = setPitch;
+    if (pendingPitch != null) setPitch(pendingPitch);
     overlays.setAppearance(store.get().mapAppearance);
     overlays.attach(map, ml);
   })
@@ -184,4 +196,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // 開発中の確認用（ブラウザのコンソールで hikariyomi.store.get() など）
-window.hikariyomi = { store, config: CONFIG, calc, overlays, api, storage };
+window.hikariyomi = { store, config: CONFIG, calc, overlays, api, storage, view, map: () => mapRef };
