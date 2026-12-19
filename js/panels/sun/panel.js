@@ -73,7 +73,7 @@ export default {
       </figure>
 
       <div class="lt-slot-list"></div>
-      <p class="note">日の出入りは標高0mの平らな地平線で計算した暦の時刻です。山や建物に隠れる分を入れた時刻は、色帯の下（山の影・建物の影を入れたとき）と「山の稜線と日の出入り」パネルにあります。</p>
+      <p class="note">日の出入りは標高0mの平らな地平線で計算した暦の時刻です。山や建物に隠れる分を入れた時刻は、色帯の下（山の影・建物の影を入れたとき）と「山と建物の影」パネルにあります。</p>
       <p class="note map-key"><i class="map-key__line is-sun-now"></i>地図の金色の太い線は、表示中の時刻の太陽の向き（地平線の下では点線）。<i class="map-key__line is-sun-thin"></i>細い線は日の出・日の入りの向き、弧は1日の通り道です。弧は空を真上から見た図で、地点に近いほど太陽が高く、円のふちが地平線です。</p>`;
 
     this.light = createLightSection();

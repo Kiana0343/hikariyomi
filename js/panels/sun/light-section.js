@@ -141,14 +141,19 @@ export function createLightSection() {
       // まだ入れていない影
       const opening = (id) => state.panelsOpen?.[id] === true;
       const btn = (id, label, sub) => `<span class="lt-shade__add"><button type="button" class="lt-shade__btn" data-open-panel="${id}">${label}</button><small>${sub}</small></span>`;
-      if (!shade?.ridge) {
-        parts.push(opening('horizon') ? '<span class="lt-shade__wait">山の影を計算しています…（山の稜線と日の出入りパネル）</span>' : btn('horizon', '山の影も入れる', 'まわりの標高を読み込みます'));
+      // 山と建物の影パネル（0.18.1〜。山と建物を1つのパネルで読み込む）を開くと、どちらも入る
+      const st = calc.shade.buildingStatus(state);
+      const needRidge = !shade?.ridge;
+      const needBuilding = !shade?.building && st !== 'none';
+      if (needRidge || needBuilding) {
+        const what = needRidge && needBuilding ? '山と建物の影' : needRidge ? '山の影' : '建物の影';
+        parts.push(
+          opening('horizon')
+            ? `<span class="lt-shade__wait">${what}を計算しています…（山と建物の影パネル）</span>`
+            : btn('horizon', `${what}も入れる`, needBuilding ? 'まわりの標高と建物（PLATEAU の対応地域だけ）を読み込みます' : 'まわりの標高を読み込みます'),
+        );
       }
-      if (!shade?.building) {
-        const st = calc.shade.buildingStatus(state);
-        if (st === 'none') parts.push('<small class="lt-shade__none">建物の影：この地点は PLATEAU（3D都市モデル）の対応地域の外です。</small>');
-        else parts.push(opening('buildings') ? '<span class="lt-shade__wait">建物の影を計算しています…（建物と影パネル）</span>' : btn('buildings', '建物の影も入れる', 'PLATEAU の対応地域だけ'));
-      }
+      if (!shade?.building && st === 'none') parts.push('<small class="lt-shade__none">建物の影：この地点は PLATEAU（3D都市モデル）の対応地域の外です。</small>');
       el.innerHTML = parts.join(' ');
     },
 

@@ -1,4 +1,4 @@
-// 建物と影の計算（PLATEAU の建物。データは js/api/plateau.js、表示は js/panels/buildings/）。
+// 建物と影の計算（PLATEAU の建物。データは js/api/plateau.js、表示は js/panels/horizon/buildings-part.js）。
 //
 //   prepareBuildings(buildings, site, config)
 //     → Model  建物の三角形（経度・緯度・高さ）を、地点を原点にした平面の座標（東へ x m・北へ y m）と

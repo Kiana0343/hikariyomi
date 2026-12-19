@@ -44,11 +44,12 @@ const shared = readUrlState(window.location.search, CONFIG); // 共有 URL の�
 clearUrlState(CONFIG);
 const isPlainObject = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const isTheme = (id) => CONFIG.theme.options.some((o) => o.id === id);
-// 0.18.0 でまとめたパネルの「開く・畳む」を、まとめた先に引き継ぐ（どちらかが開いていれば開く）
-//   光の色帯 → 太陽と光（sun）、撮影の注意 → 天気（weather）
+// 0.18.0・0.18.1 でまとめたパネルの「開く・畳む」を、まとめた先に引き継ぐ（どちらかが開いていれば開く）
+//   光の色帯 → 太陽と光（sun）、撮影の注意 → 天気（weather）、霞み → 霧・霞み（fog）、
+//   撮影地と被写体 → 被写体（subject）、建物と影 → 山と建物の影（horizon）
 function migratePanelsOpen(p) {
   const out = { ...p };
-  for (const [from, to] of [['light-timeline', 'sun'], ['cautions', 'weather']]) {
+  for (const [from, to] of [['light-timeline', 'sun'], ['cautions', 'weather'], ['haze', 'fog'], ['target', 'subject'], ['buildings', 'horizon']]) {
     if (from in out) {
       if (out[from] === true) out[to] = true;
       delete out[from];

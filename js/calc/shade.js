@@ -7,6 +7,7 @@
 //       → { start, end, spans: [{ start, end }], sunUp: [{ start, end }] }
 //   buildingShadeFor(state, config)      … 建物と影パネルが計算済みなら、表示中の日の buildingDay。無ければ null
 //       建物と影パネルが store の buildings に { key, model, covered } を入れる。建物の読み込みは、そのパネルを開いたときだけ
+//   subtract(spans, cut)                 … 時間帯の一覧から、別の一覧と重なる部分を取り除く（山と建物の影パネルの「日が当たる」に使う）
 //   siteShadeFor(state, config)          … 山の影と建物の影を合わせたもの。どちらも計算していなければ null
 //       → {
 //           hidden:  [{ start, end, by: 'ridge'|'building'|'both', label, note }]  地点が影の時間帯（重なりは「山と建物の影」）
@@ -67,7 +68,7 @@ export function buildingStatus(state) {
 const inAny = (spans, t) => spans.some((s) => t >= s.start && t < s.end);
 
 // 時間帯の一覧から、別の一覧と重なる部分を取り除く
-function subtract(spans, cut) {
+export function subtract(spans, cut) {
   let out = spans.map((s) => ({ ...s }));
   for (const c of cut) {
     const next = [];
