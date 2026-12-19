@@ -150,7 +150,9 @@ export default {
     }
   },
 
-  showStatus(text, isError = false) {
+  // summary … 畳んだときの見出しの下に出す短い文（js/core/panel-registry.js の setSummary）
+  showStatus(ctx, text, summary, isError = false) {
+    ctx.setSummary?.(summary);
     const status = this.$('.mr-status');
     this.$('.mr-main').hidden = true;
     this.$('.mr-explain').hidden = true; // 値を出していないときは、説明を畳んでパネルを短くする
@@ -172,8 +174,8 @@ export default {
 
     if (!data) {
       $('.mr-fetched').textContent = '';
-      if (st.loading || !st.error) this.showStatus('海の計算値を取得しています…');
-      else this.showStatus(`海の計算値を取得できませんでした。${st.error.message}`, true);
+      if (st.loading || !st.error) this.showStatus(ctx, '海の計算値を取得しています…', '取得しています…');
+      else this.showStatus(ctx, `海の計算値を取得できませんでした。${st.error.message}`, '取得できませんでした', true);
       return;
     }
     const v = data.values;
@@ -181,16 +183,19 @@ export default {
     const distKm = calc.marine.gridDistanceKm(state.location, data.grid);
     $('.mr-fetched').textContent = `海の計算値は ${formatShortDateTime(data.fetchedAt, tz)} に取得（値の格子点 ${data.grid ? `${data.grid.lat.toFixed(2)}, ${data.grid.lon.toFixed(2)}` : '—'}${distKm != null ? `、地点から約 ${distKm < 1 ? '1km 未満' : `${Math.round(distKm)}km`}` : ''}）。`;
     if ((!has('sea_level_height_msl') && !has('wave_height')) || (distKm != null && distKm > config.marine.maxGridKm)) {
+      const far = distKm != null && distKm > config.marine.maxGridKm;
       this.showStatus(
-        distKm != null && distKm > config.marine.maxGridKm
+        ctx,
+        far
           ? `海から離れた地点です（いちばん近い海の格子点まで約 ${Math.round(distKm)}km）。海辺の地点を選ぶと、潮位と波を表示します。`
           : 'この地点の近くには、海の計算値がありません。海辺の地点を選ぶと、潮位と波を表示します。',
+        far ? '海から離れた地点' : '海の計算値はありません',
       );
       return;
     }
     const idx = calc.weather.nearestHourIndex(data.times, state.datetime);
     if (idx < 0) {
-      this.showStatus(`この日時の海の計算値はありません（値があるのは昨日から${config.marine.forecastDays - 1}日先ごろまで）。`);
+      this.showStatus(ctx, `この日時の海の計算値はありません（値があるのは昨日から${config.marine.forecastDays - 1}日先ごろまで）。`, 'この日時の計算値はありません');
       return;
     }
     $('.mr-status').hidden = true;
@@ -246,6 +251,17 @@ export default {
     if (ww != null) parts.push(`風浪 ${m1(ww)}`);
     if (sh != null) parts.push(`うねり ${m1(sh)}${sh >= 0.1 && sd != null ? `（${azimuthName(sd)}から${sp != null ? `・${Math.round(sp)}秒` : ''}）` : ''}`);
     $('.mr-wave__parts').textContent = parts.join('　');
+
+    // 畳んだときの要点：上げ潮・下げ潮と次の満潮・干潮、潮名、波の高さ（波がやや高い以上は注意の色）
+    ctx.setSummary?.(
+      [
+        trend && level != null ? TREND[trend.kind] : null,
+        next ? `次の${next.kind === 'high' ? '満潮' : '干潮'} ${sameDayText(next.time, now, tz)}${formatTime(next.time, tz)}` : null,
+        tn?.name ?? null,
+        wh != null ? `波 ${m1(wh)}` : null,
+      ].filter(Boolean).join('・') || null,
+      { tone: wl?.tone === 3 ? 'warn' : null },
+    );
 
     // ---- 1日の図
     const day = dayRange(now, tz);

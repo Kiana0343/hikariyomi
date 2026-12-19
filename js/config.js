@@ -455,6 +455,13 @@ export const CONFIG = {
   ],
   defaultBasemap: 'pale',
 
+  // シートに並ぶパネルの畳む・開く（js/core/panel-registry.js）
+  //   defaultOpen … 初めて使うとき（一度も見出しを押していないパネル）に開いておくパネルの id。
+  //   ほかのパネルは畳んだ状態で始まり、見出しの下に要点の1行が出ます。押して切り替えた状態は端末に保存されます
+  panels: {
+    defaultOpen: ['location', 'light-timeline', 'weather'],
+  },
+
   // 下からのシート（スマホ）
   sheet: {
     peekPx: 244,       // いちばん低い状態で見える高さ（取っ手＋時刻バー＋パネルの見出し）

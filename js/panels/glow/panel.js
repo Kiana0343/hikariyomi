@@ -144,6 +144,7 @@ export default {
       status.hidden = false;
       status.classList.toggle('is-error', Boolean(site.error && !site.loading));
       status.textContent = site.loading || !site.error ? '雲の計算値を取得しています…' : site.error.message;
+      ctx.setSummary?.(site.loading || !site.error ? '取得しています…' : '取得できませんでした');
       $('.gl-path').textContent = '';
       return;
     }
@@ -151,6 +152,8 @@ export default {
     main.hidden = false;
 
     // 朝焼け・夕焼け
+    const summary = []; // 畳んだときの要点
+    let good = false;
     for (const ev of EVENTS) {
       const sec = this.$(`.gl-event[data-event="${ev.key}"]`);
       const at = sun[ev.key];
@@ -168,11 +171,14 @@ export default {
         body.hidden = true;
         none.textContent = at ? 'この日の雲の計算値はありません（値があるのは昨日から10日ほど先まで）。' : '';
         sec.dataset.level = '';
+        summary.push(`${ev.title} —`);
         continue;
       }
       none.hidden = true;
       body.hidden = false;
       sec.dataset.level = res.level.key;
+      summary.push(`${ev.title} ${res.level.label}`);
+      if (res.level.key === 'high' || res.level.key === 'good') good = true;
       const step = STEPS.indexOf(res.level.key);
       sec.querySelectorAll('.gl-meter i').forEach((i, n) => i.classList.toggle('is-on', n <= step));
       sec.querySelector('.gl-level__text b').textContent = res.level.label;
@@ -194,6 +200,8 @@ export default {
         )
         .join('');
     }
+
+    ctx.setSummary?.(summary.join('・'), { tone: good ? 'good' : null });
 
     this.renderOutlook(state, ctx, site.data, pathPoints, pathKey, airData);
 

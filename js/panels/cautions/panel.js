@@ -154,6 +154,7 @@ export default {
           ? '天気の計算値を取得しています…'
           : site.error.message
         : 'この日時の計算値はありません（値があるのは昨日から10日ほど先まで）。';
+      ctx.setSummary?.(!data ? (site.loading || !site.error ? '取得しています…' : '取得できませんでした') : 'この日時の計算値はありません');
       return;
     }
     status.hidden = true;
@@ -163,14 +164,18 @@ export default {
     const h = calc.weather.hourAt(data, idx);
     const otherDay = formatDate(h.time, tz) !== formatDate(state.datetime, tz);
     $('.ct-when').textContent = `${otherDay ? `${formatDate(h.time, tz, { year: false })} ` : ''}${formatTime(h.time, tz)} の計算値から`;
+    const worries = []; // 畳んだときの要点：注意が要るものだけ
     for (const k of KINDS) {
       const li = this.$(`.ct-item[data-kind="${k.key}"]`);
       const res = calc.cautions[k.fn](h, config);
+      if (res && res.level !== 'low') worries.push(`${k.title} ${res.label}`);
       li.dataset.level = res?.level ?? '';
       li.querySelector('.ct-badge').textContent = res?.label ?? '—';
       li.querySelector('.ct-item__value').textContent = res?.value ?? '値がありません';
       li.querySelector('.ct-item__text').textContent = res?.text ?? '';
     }
+
+    ctx.setSummary?.(worries.length ? worries.join('・') : `${KINDS.map((k) => k.title).join('・')}の心配は小さい`, { tone: worries.length ? 'warn' : null });
 
     // 1日の時間帯
     const day = dayRange(state.datetime, tz);

@@ -129,6 +129,11 @@ export default {
     set('.moon__az', deg(m.azimuth));
     set('.moon__az-name', azimuthName(m.azimuth));
     set('.moon__alt', deg(m.altitude));
+    // 畳んだときの要点：月の形・月齢と、出・入り
+    ctx.setSummary?.(
+      `${m.phase.name}${m.age == null ? '' : ` 月齢${m.age.toFixed(1)}`}・出 ${day.rise ? formatTime(day.rise.time, tz) : 'なし'}・入り ${day.set ? formatTime(day.set.time, tz) : 'なし'}`,
+      { figure: moonSvg({ fraction: m.fraction, brightLimbAngle: m.brightLimbFromZenith, size: 16, title: '' }) },
+    );
     $('.moon__compass').innerHTML = compassSvg({
       arc: day.rise && day.set && day.set.time > day.rise.time ? { from: day.rise.azimuth, to: day.set.azimuth, className: 'fig-moon-line' } : null,
       lines: [

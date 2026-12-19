@@ -146,6 +146,7 @@ export default {
           : `大気質の計算値を取得できませんでした。${air.error.message}`
         : `この日時の大気質の計算値はありません（値があるのは昨日から${config.air.forecastDays - 1}日先ごろまで）。`;
       $('.hz-fetched').textContent = '';
+      ctx.setSummary?.(!ad ? (air.loading || !air.error ? '取得しています…' : '取得できませんでした') : 'この日時の計算値はありません');
       return;
     }
     status.hidden = true;
@@ -161,6 +162,12 @@ export default {
     head.querySelectorAll('.hz-meter i').forEach((i, n) => i.classList.toggle('is-on', n <= step));
     $('.hz-level').textContent = res.level.label;
     $('.hz-vis').textContent = res.visKm == null ? '' : `見通し 約 ${res.visKm >= config.haze.maxVisKm ? `${config.haze.maxVisKm}km 以上` : `${Math.round(res.visKm)}km`}（計算）`;
+    // 畳んだときの要点：空の抜けの段階と見通し（黄砂が多いときは注意の色）
+    const dusty = res.dust != null && res.dust >= config.haze.dust[0];
+    ctx.setSummary?.(
+      `空の抜け ${res.level.label}${res.visKm == null ? '' : `・見通し 約${res.visKm >= config.haze.maxVisKm ? `${config.haze.maxVisKm}km+` : `${Math.round(res.visKm)}km`}`}${dusty ? '・黄砂' : ''}`,
+      { tone: dusty ? 'warn' : res.level.key === 'high' ? 'good' : null },
+    );
     $('.hz-fig').innerHTML = hazeFigureSvg({
       visKm: res.visKm,
       ridgesKm: config.haze.ridgesKm,

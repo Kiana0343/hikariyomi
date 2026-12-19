@@ -175,5 +175,8 @@ export default {
     // 打っている最中の欄は書き換えない
     if (fav && document.activeElement !== this.el.favName) this.el.favName.value = fav.name;
     if (fav && document.activeElement !== this.el.favMemo) this.el.favMemo.value = fav.memo ?? '';
+
+    // 畳んだときの要点：名前（無ければ緯度・経度）
+    ctx.setSummary?.(name || `${formatLat(lat)}　${formatLon(lon)}`, { figure: fav ? icon('starFilled', 14) : '' });
   },
 };
