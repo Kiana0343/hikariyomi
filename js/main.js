@@ -60,6 +60,8 @@ const store = createStore({
   // パネルの畳む・開く { パネルの id: true（開く）/ false（畳む） }。書いていないパネルは config.panels.defaultOpen に従う
   panelsOpen: isPlainObject(saved.settings.panelsOpen) ? saved.settings.panelsOpen : {},
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
+  // 山の稜線パネルが計算した稜線 { key（地点の目印）, profile }。ほかのパネルが山の影に使う（js/calc/horizon.js の shadeFor）。保存はしない
+  horizon: null,
 });
 
 // お気に入りの地点ごとに被写体の向きを覚える

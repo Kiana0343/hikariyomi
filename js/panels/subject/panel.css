@@ -151,7 +151,8 @@
 .sj-golden button { display: flex; width: 100%; flex-wrap: nowrap; }
 .sj-golden button > span { flex: 1; min-width: 0; }
 .sj-golden button small { color: var(--text-sub); font-variant-numeric: tabular-nums; }
-.sj-golden button b { flex: none; }
+.sj-golden button b { flex: none; text-align: right; }
+.sj-golden button b .sj-golden__shade { display: block; font-size: 11px; font-weight: 400; }
 .sj-golden:empty { display: none; }
 
 .sj-foot { margin-top: 10px; }

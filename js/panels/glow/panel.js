@@ -44,6 +44,7 @@ export default {
             <button type="button" class="gl-event__head" data-jump="${e.key}">
               ${icon(e.icon, 20)}<span class="gl-event__title">${e.title}</span><span class="gl-event__time"></span>
             </button>
+            <p class="note gl-event__ridge" hidden></p>
             <p class="gl-event__none" hidden></p>
             <div class="gl-event__body">
               <div class="gl-level">
@@ -151,6 +152,9 @@ export default {
     status.hidden = true;
     main.hidden = false;
 
+    // 山の影（山の稜線パネルで計算済みのときだけ）：稜線から日が出る・稜線に隠れる時刻
+    const shade = calc.horizon.shadeFor(state, config);
+
     // 朝焼け・夕焼け
     const summary = []; // 畳んだときの要点
     let good = false;
@@ -158,6 +162,17 @@ export default {
       const sec = this.$(`.gl-event[data-event="${ev.key}"]`);
       const at = sun[ev.key];
       const head = sec.querySelector('.gl-event__head');
+      const ridge = sec.querySelector('.gl-event__ridge');
+      const diff = shade?.[`${ev.key}DiffMin`];
+      const actual = shade?.[ev.key];
+      if (actual && diff != null && Math.abs(Math.round(diff)) >= 1) {
+        const m = Math.abs(Math.round(diff));
+        ridge.hidden = false;
+        ridge.textContent =
+          ev.key === 'rise'
+            ? `まわりの山に隠れるため、稜線から日が出るのは ${formatTime(actual.time, tz)}（暦より${m}分${diff > 0 ? '遅い' : '早い'}）。手前の景色に日が当たるのはそれからですが、空の雲は暦の日の出の前から下から照らされます。`
+            : `まわりの山に隠れるため、地点が影に入るのは ${formatTime(actual.time, tz)}（暦より${m}分${diff > 0 ? '遅い' : '早い'}）。空の雲は、暦の日の入りの後もしばらく照らされます。`;
+      } else ridge.hidden = true;
       const none = sec.querySelector('.gl-event__none');
       const body = sec.querySelector('.gl-event__body');
       if (at) head.dataset.time = String(at.time.getTime());

@@ -22,6 +22,8 @@ import { normalizeSubject, norm360, defaultSide } from '../../core/subject.js';
 import { findFavorite } from '../../core/storage.js';
 
 const FROM_WORD = { right: '右から', left: '左から' };
+// 山の影（0.13.1〜）：山の稜線パネルで計算済みなら、時間帯の一覧から山に隠れる部分をこれに置き換える
+const SHADE_RUN = { key: 'shade', label: '山の影', from: null };
 const MIN = 60000;
 
 export default {
@@ -80,6 +82,7 @@ export default {
           <figcaption class="fig__legend">
             ${a.kinds.map((k) => `<span><i class="sw as-${k.key}"></i>${escapeHtml(k.label)}</span>`).join('')}
             <span><i class="sw as-top"></i>${escapeHtml(a.top.label)}</span>
+            <span class="sj-shade-key" hidden><i class="sw as-shade"></i>山の影</span>
           </figcaption>
         </figure>
         <div class="sj-runs" data-runs></div>
@@ -330,7 +333,10 @@ export default {
     }
 
     // 1日の光の向き
-    const result = calc.aspect.aspectDay(day, faces, config);
+    // 山の影（山の稜線パネルで計算済みのときだけ）：日は出ているのに地点が山に隠れる時間帯を切り出す
+    const shade = calc.horizon.shadeFor(state, config);
+    const result = calc.aspect.aspectDay(day, faces, config).map((r) => (shade ? { ...r, runs: calc.horizon.splitRuns(r.runs, shade.hidden, SHADE_RUN) } : r));
+    $('.sj-shade-key').hidden = !shade?.hidden.length;
 
     // 線のとき：立ち位置と列車の進行方向
     $('.sj-rail').hidden = !isLine;
@@ -355,7 +361,8 @@ export default {
 
     // 表示中の時刻の光
     const sel = result[0];
-    const light = calc.aspect.lightOn(face.az, sunNow.azimuth, sunNow.altitude, config);
+    const shadedNow = shade && calc.horizon.inSpans(shade.hidden, state.datetime);
+    const light = shadedNow ? null : calc.aspect.lightOn(face.az, sunNow.azimuth, sunNow.altitude, config);
     const nowEl = $('.sj-now');
     nowEl.dataset.kind = light?.key ?? 'none';
     $('.sj-now__sw').className = `sj-now__sw${light ? ` as-${light.key}` : ''}`;
@@ -384,14 +391,22 @@ export default {
       if (kind?.note) parts.push(`${kind.note}。`);
       $('.sj-now__text').textContent = parts.join('');
     } else {
-      $('.sj-now__kind').textContent = '日が当たらない時間';
-      const next = sel.runs.find((r) => r.start > state.datetime);
-      $('.sj-now__text').textContent = `太陽は地平線の下です（高さ ${Math.round(sunNow.altitude)}°）。${next ? `この日は ${formatTime(next.start, tz)} から${next.label}です。` : 'この日はこの先、直射は当たりません。'}`;
+      const next = sel.runs.find((r) => r.start > state.datetime && !r.shade);
+      const nextText = next ? `この日は ${formatTime(next.start, tz)} から${next.label}です。` : 'この日はこの先、直射は当たりません。';
+      if (shadedNow) {
+        nowEl.dataset.kind = 'shade';
+        $('.sj-now__sw').className = 'sj-now__sw as-shade';
+        $('.sj-now__kind').textContent = '山の影';
+        $('.sj-now__text').textContent = `太陽は出ていますが（${azimuthName(sunNow.azimuth)}、高さ ${Math.round(sunNow.altitude)}°）、まわりの山に隠れて地点は影です。${nextText}`;
+      } else {
+        $('.sj-now__kind').textContent = '日が当たらない時間';
+        $('.sj-now__text').textContent = `太陽は地平線の下です（高さ ${Math.round(sunNow.altitude)}°）。${nextText}`;
+      }
     }
 
     // 畳んだときの要点：「編成 8:30 サイド光・順光 6:58〜10:56」（主に使う面）
     const frontRuns = sel.runs.filter((x) => x.key === a.kinds[0].key && x.end - x.start >= 3 * MIN);
-    const nowWord = `${formatTime(state.datetime, tz)} ${light ? light.label : '日が当たらない'}`;
+    const nowWord = `${formatTime(state.datetime, tz)} ${light ? light.label : shadedNow ? '山の影' : '日が当たらない'}`;
     const frontWord = frontRuns.length ? `${a.kinds[0].label} ${frontRuns.map((x) => `${formatTime(x.start, tz)}〜${formatTime(x.end, tz)}`).join('、')}` : `この日は${a.kinds[0].label}なし`;
     ctx.setSummary?.(`${hasHead ? '編成 ' : isLine ? `${azimuthName(subject.side)}側 ` : ''}${nowWord}・${frontWord}`, { tone: light && (light.key === a.kinds[0].key || light.key === a.kinds[1].key) ? 'good' : null });
 
@@ -423,7 +438,7 @@ export default {
           .map((x) => {
             const on = state.datetime >= x.start && state.datetime < x.end;
             // 「右から・左から」は撮る向きのカメラから見た向きなので、前面・側面（列車のときの補助の面）には書かない
-            const sub = [x.from && (!hasHead || r.key === 'train') ? FROM_WORD[x.from] : null, `高さ ${Math.max(0, Math.round(x.altMin))}〜${Math.round(x.altMax)}°`].filter(Boolean).join('・');
+            const sub = x.shade ? 'まわりの山に隠れる' : [x.from && (!hasHead || r.key === 'train') ? FROM_WORD[x.from] : null, `高さ ${Math.max(0, Math.round(x.altMin))}〜${Math.round(x.altMax)}°`].filter(Boolean).join('・');
             return `<li><button type="button" data-time="${x.start.getTime()}" data-kind="${x.key}"${on ? ' aria-current="true"' : ''}><i class="sw as-${x.key}"></i><span class="sj-run__kind">${escapeHtml(x.label)}</span><span class="sj-run__time">${formatTime(x.start, tz)}〜${formatTime(x.end, tz)}</span><small>${escapeHtml(sub)}</small></button></li>`;
           })
           .join('');
@@ -447,8 +462,16 @@ export default {
       const mid = new Date((g.start.getTime() + g.end.getTime()) / 2);
       const word = zonedParts(mid, tz).hour < 12 ? '朝' : '夕';
       const l = calc.aspect.dominantIn(sel, g.start, g.end);
-      const text = l ? `${l.label}${l.from ? `（${FROM_WORD[l.from]}）` : ''}` : '日が地平線の下で、直射はありません';
-      return `<li><button type="button" data-time="${g.start.getTime()}"><i class="sw band-golden"></i><span>${word}のゴールデンアワー <small>${formatTime(g.start, tz)}〜${formatTime(g.end, tz)}</small></span><b>${escapeHtml(text)}</b></button></li>`;
+      let text = l ? `${l.label}${l.from ? `（${FROM_WORD[l.from]}）` : ''}` : '日が地平線の下で、直射はありません';
+      // 山の影と重なる分
+      const hid = (shade?.hidden ?? []).filter((h) => h.end > g.start && h.start < g.end);
+      let shadeNote = '';
+      if (hid.length) {
+        const hidMs = hid.reduce((sum, h) => sum + (Math.min(h.end, g.end) - Math.max(h.start, g.start)), 0);
+        if (hidMs >= g.end - g.start - MIN) text = '山の影で、直射はありません';
+        else shadeNote = `${hid.map((h) => `${formatTime(h.start > g.start ? h.start : g.start, tz)}〜${formatTime(h.end < g.end ? h.end : g.end, tz)}`).join('、')}は山の影`;
+      }
+      return `<li><button type="button" data-time="${g.start.getTime()}"><i class="sw band-golden"></i><span>${word}のゴールデンアワー <small>${formatTime(g.start, tz)}〜${formatTime(g.end, tz)}</small></span><b>${escapeHtml(text)}${shadeNote ? `<small class="sj-golden__shade">${escapeHtml(shadeNote)}</small>` : ''}</b></button></li>`;
     });
     $('.sj-golden').innerHTML = gItems.join('');
 
