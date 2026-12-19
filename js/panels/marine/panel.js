@@ -181,7 +181,7 @@ export default {
     const v = data.values;
     const has = (name) => v[name]?.some((x) => x != null);
     const distKm = calc.marine.gridDistanceKm(state.location, data.grid);
-    $('.mr-fetched').textContent = `海の計算値は ${formatShortDateTime(data.fetchedAt, tz)} に取得（値の格子点 ${data.grid ? `${data.grid.lat.toFixed(2)}, ${data.grid.lon.toFixed(2)}` : '—'}${distKm != null ? `、地点から約 ${distKm < 1 ? '1km 未満' : `${Math.round(distKm)}km`}` : ''}）。`;
+    $('.mr-fetched').textContent = `海の計算値は ${formatShortDateTime(data.fetchedAt, tz)} に取得（値の格子点 ${data.grid ? `${data.grid.lat.toFixed(2)}, ${data.grid.lon.toFixed(2)}` : '—'}${distKm != null ? `、地点から約 ${distKm < 1 ? '1km 未満' : `${Math.round(distKm)}km`}` : ''}${data.searched ? '。いちばん近い海の格子に潮位が無かったため、まわりの格子点を探して使っています' : ''}）。`;
     if ((!has('sea_level_height_msl') && !has('wave_height')) || (distKm != null && distKm > config.marine.maxGridKm)) {
       const far = distKm != null && distKm > config.marine.maxGridKm;
       this.showStatus(

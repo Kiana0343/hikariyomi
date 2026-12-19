@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.12.1',
+  version: '0.12.3',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -315,6 +315,9 @@ export const CONFIG = {
     // 格子点の位置は画面に出し、地点から maxGridKm より遠ければ「海から離れた地点」として値を出さない
     cellSelection: 'sea',
     maxGridKm: 12,
+    // いちばん近い海の格子に潮位が無かったとき、まわりを探し直す距離（km）。8方位ずつ、まとめて1回で問い合わせる
+    //   （Open-Meteo は海の格子を探す範囲が狭く、海岸から少し離れた地点では空の値を返すことがあるため。0.12.2〜）
+    searchKm: [5, 10],
     pastDays: 1,
     forecastDays: 8, // Marine API で選べる最大の日数
     cacheMin: 60,
