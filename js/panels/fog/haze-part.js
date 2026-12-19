@@ -12,6 +12,7 @@ import { hazeFigureSvg } from '../../ui/haze-figure.js';
 import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 import { dayRange, formatDate, formatTime, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const STEPS = ['poor', 'fair', 'good', 'high'];
@@ -60,10 +61,19 @@ export default {
         <div class="hz-outlook-wrap" tabindex="0" aria-label="この先の空の抜けの一覧（横にスクロールできます）"><table class="hz-outlook"></table></div>
       </div>
       <div class="hz-foot">
-        <p class="note">空が霞むのは、空気中の微粒子（エアロゾル：PM2.5・黄砂・海塩・煙など）が光を散らすためです。エアロゾルの量（AOD）から、地上近くの約 1.5km の層に微粒子があるとみなして、見通しの距離を計算しています。湿度が高いと微粒子が水を吸い、白っぽく霞みます。</p>
-        <p class="note">大気質の値は約 45km 四方・3時間ごとの計算値で、5日先までです。町の煙や谷の霞など、狭い範囲の違いは表せません。</p>
-        <p class="note hz-notice">${escapeHtml(config.hints.notice)}</p>
+        ${shortNotice(escapeHtml(config.hints.shortNotice))}
         <p class="note hz-fetched"></p>
+        ${moreHtml(
+          `<h4>見通しの決め方</h4>${bullets([
+            '空が霞むのは、空気中の微粒子（<b>エアロゾル</b>：PM2.5・黄砂・海塩・煙など）が光を散らすため',
+            'エアロゾルの量（AOD）から、地上近くの約 1.5km の層に微粒子があるとみなして、見通しの距離を計算',
+            '湿度が高いと微粒子が水を吸い、白っぽく霞む',
+          ])}<h4>値の粗さ</h4>${bullets([
+            '大気質の値は約 45km 四方・3時間ごとの計算値で、5日先まで',
+            '町の煙や谷の霞など、狭い範囲の違いは表せない',
+          ])}<h4>注意</h4>${bullets([escapeHtml(config.hints.notice)])}`,
+          { title: 'くわしく（見通しの決め方・注意）' },
+        )}
         <p class="note">
           大気質：Contains modified <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">Copernicus Atmosphere Monitoring Service</a> Information ${new Date().getFullYear()}（欧州委員会と ECMWF は、この情報の利用について責任を負いません）・
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>

@@ -86,7 +86,6 @@
 
 .fg-foot { margin-top: 10px; }
 .fg-foot a { color: inherit; }
-.fg-notice { color: var(--text); }
 
 /* ===== 霞み・空の抜けの部分（0.18.1 ===== */
 /* 霞み・空の抜けパネルの見た目（段階の色は css/figures.css の --gl-…、図の色は --hz-…） */
@@ -193,4 +192,3 @@
 
 .hz-foot { margin-top: 10px; }
 .hz-foot a { color: inherit; }
-.hz-notice { color: var(--text); }

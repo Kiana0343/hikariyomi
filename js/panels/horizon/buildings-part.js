@@ -13,6 +13,7 @@
 // 図は js/ui/shadow-figure.js・hint-strip.js。設定は js/config.js の buildings と mapOverlay.styles（building・building-shadow）。
 
 import { icon } from '../../ui/icons.js';
+import { moreHtml, bullets } from '../../ui/more.js';
 import { shadowFigureSvg } from '../../ui/shadow-figure.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
@@ -36,17 +37,21 @@ export default {
       <div class="bd-main" hidden>
         <p class="bd-where"><span class="bd-area"></span><span class="bd-meta"></span></p>
         <p class="bd-now"></p>
-        <p class="note bd-tiltnote">地図の右上の <span class="bd-tilticon">${icon('tilt', 16)}</span> ボタンで、建物を立体で見られます（もう一度押すと真上から。地図は北が上のまま）。</p>
+        <p class="note bd-tiltnote">地図の右上の <span class="bd-tilticon">${icon('tilt', 16)}</span> で、立体と真上を切り替えられます。</p>
 
         <h3 class="sub">影の長さ（表示中の時刻）</h3>
         <figure class="fig bd-fig"></figure>
 
-        <p class="note">ピンの地点が建物の影になる時間帯は、上の「1日の日差し（山と建物の影）」に山の影と合わせて描いています。</p>
-        <p class="note bd-site"></p>
+        <p class="note">建物の影の時間帯は、上の「1日の日差し」の帯に入っています。</p>
       </div>
       <div class="bd-foot">
-        <p class="note map-key">このパネルを開いている間、地図に<i class="map-key__box is-building"></i>建物と<i class="map-key__box is-shadow"></i>表示中の時刻の影を描きます（ピンから約${Math.round(config.buildings.radiusM)}m の建物）。時刻バーを動かすと影も動きます。</p>
-        <p class="note">${escapeHtml(config.buildings.notice)}</p>
+        <p class="note map-key">地図の<i class="map-key__box is-building"></i>建物と<i class="map-key__box is-shadow"></i>影（表示中の時刻。このパネルを開いている間だけ）</p>
+        ${moreHtml(
+          `${bullets([
+            `地図に描くのは、ピンから約${Math.round(config.buildings.radiusM)}m の建物。時刻バーを動かすと影も動く`,
+          ])}<p class="note bd-site"></p><h4>注意</h4>${bullets([escapeHtml(config.buildings.notice)])}`,
+          { title: 'くわしく（描く範囲・注意）' },
+        )}
         <p class="note">建物：「<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">3D都市モデル（Project PLATEAU）</a>」（国土交通省）を加工して作成（<a href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener">利用条件</a>）。地点の市区町村：国土地理院の逆ジオコーダー</p>
       </div>`;
 

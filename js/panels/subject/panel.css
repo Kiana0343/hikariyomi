@@ -248,7 +248,7 @@
   cursor: pointer;
 }
 .tg-height .note { margin-top: 4px; }
-.tg-site { margin-top: 8px; }
+.tg-site { margin: 0; }
 .tg-foot { margin-top: 10px; }
 .tg-foot a { color: inherit; }
 

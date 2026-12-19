@@ -97,7 +97,7 @@ button.rg-key:disabled { cursor: default; }
   box-shadow: inset 4px 0 0 var(--rg-shade);
   cursor: pointer;
 }
-.rg-site { margin-top: 8px; }
+.rg-site { margin: 0; }
 .rg-foot { margin-top: 10px; }
 .rg-foot a { color: inherit; }
 

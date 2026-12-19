@@ -16,6 +16,7 @@
 // 設定は js/config.js の aspect。
 
 import { icon } from '../../ui/icons.js';
+import { moreHtml, bullets } from '../../ui/more.js';
 import { aspectDialSvg, aspectYearSvg } from '../../ui/aspect-figure.js';
 import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
@@ -101,10 +102,25 @@ export default {
         </figure>
       </div>
       <div class="sj-foot">
-        <p class="note">${a.kinds.map((k) => `<b>${escapeHtml(k.label)}</b>：${escapeHtml(k.note)}`).join('。')}。<b>${escapeHtml(a.top.label)}</b>（太陽の高さ ${a.top.minAlt}° 以上）：${escapeHtml(a.top.note)}。</p>
-        <p class="note">正面の向きと太陽の方位の差で分けています（順光 ${a.kinds[0].max}° まで、斜光 ${a.kinds[1].max}°、サイド光 ${a.kinds[2].max}°、半逆光 ${a.kinds[3].max}° まで、その先が逆光）。「右から・左から」はカメラから見た向きです。</p>
-        <p class="note sj-railnote">編成は、列車が向かってくる先の線路わき（立ち位置の側）から、先頭の顔と側面を斜めに入れて撮る構図とみなし、進行方向から立ち位置の側へ ${a.rail.trainAngle}° 回した向きで光を見ています。去っていく列車を後ろから撮る（後追い）ときは、進行方向を逆にすると同じように見られます。上り・下りは、決めていなければ${escapeHtml(a.rail.upToward.name)}に近づく向きを上りとみなしています。違うときは「上り・下りを入れ替える」で直せます。</p>
         <p class="note sj-shadenote"></p>
+        ${moreHtml(
+          `<h4>光の種類</h4>${bullets([
+            ...a.kinds.map((k) => `<b>${escapeHtml(k.label)}</b>：${escapeHtml(k.note)}`),
+            `<b>${escapeHtml(a.top.label)}</b>（太陽の高さ ${a.top.minAlt}° 以上）：${escapeHtml(a.top.note)}`,
+          ])}<h4>分け方</h4>${bullets([
+            `正面の向きと太陽の方位の差：順光 ${a.kinds[0].max}° まで、斜光 ${a.kinds[1].max}°、サイド光 ${a.kinds[2].max}°、半逆光 ${a.kinds[3].max}° まで、その先が逆光`,
+            '「右から・左から」はカメラから見た向き',
+            '太陽の位置は天文計算。雲は入っていないので、天気は天気パネルで確かめる',
+          ])}<h4>向きの保存</h4>${bullets([
+            '向きはこの端末に保存され、共有の URL にも入る',
+            'お気に入りの地点では、地点ごとに向きを覚え、次に開いたときに戻す',
+          ])}<div class="sj-railnote"><h4>線路のとき</h4>${bullets([
+            `編成は、列車が向かってくる先の線路わき（立ち位置の側）から、先頭の顔と側面を斜めに入れる構図とみなし、進行方向から立ち位置の側へ ${a.rail.trainAngle}° 回した向きで光を見る`,
+            '後追い（去っていく列車を後ろから）は、進行方向を逆にすると同じように見られる',
+            `上り・下りは、決めていなければ${escapeHtml(a.rail.upToward.name)}に近づく向きを上りとみなす。違うときは「上り・下りを入れ替える」で直す`,
+          ])}</div>`,
+          { title: 'くわしく（光の種類・分け方）' },
+        )}
       </div>`;
 
     this.$ = (sel) => el.querySelector(sel);
@@ -308,7 +324,7 @@ export default {
     $('.sj-clear').hidden = !subject;
     const isFav = Boolean(findFavorite(state.favorites, state.location));
     $('.sj-hint').textContent = subject
-      ? `図をなぞる・±ボタン・地図で、いつでも向きを変えられます。${isFav ? 'この地点はお気に入りなので、向きはお気に入りにも覚えておき、次にこの地点を開いたときに戻します。' : '向きはこの端末に保存され、共有の URL にも入ります。お気に入りに入れると、地点ごとに向きを覚えます。'}`
+      ? `図をなぞる・±・地図で向きを変えられます。${isFav ? 'お気に入りにも覚えます。' : ''}`
       : mode === 'line'
         ? '線路や海岸線の向きを決めてください。図の上で線の向きに指をなぞるか、「地図で決める」で線の上の1点をタップします。'
         : '撮りたい面（建物の正面など）が向いている方角を決めてください。図の上でその方角に指を置くか、「地図で決める」で面の前（カメラを置く側）をタップします。';
@@ -343,14 +359,14 @@ export default {
       const kinds = new Set(shade.hidden.map((h) => h.by));
       $('.sj-shade-key__label').textContent = kinds.size === 1 ? shade.hidden[0].label : `${shade.sources}の影`;
     }
-    $('.sj-shadenote').textContent = `太陽の位置は天文計算です。${
+    $('.sj-shadenote').textContent = `${
       shade ? `${shade.sources}の影は入れています。` : ''
     }${(() => {
       // 山と建物の影パネル（0.18.1〜）を開くと、山も建物も入る
       const out = calc.shade.buildingStatus(state) === 'none';
       const need = [!shade?.ridge && '山', !shade?.building && !out && '建物'].filter(Boolean);
       return `${need.length ? `${need.join('と')}の影は、山と建物の影パネルを開くと入ります${!shade?.building && !out ? '（建物は PLATEAU の対応地域だけ）' : ''}。` : ''}${!shade?.building && out ? '建物の影は、この地点が PLATEAU の対応地域の外のため入っていません。' : ''}`;
-    })()}雲は入っていないので、天気は天気パネルで確かめてください。`;
+    })()}`;
 
     // 線のとき：立ち位置と列車の進行方向
     $('.sj-rail').hidden = !isLine;

@@ -14,6 +14,7 @@ import { marineDaySvg, waveDirSvg } from '../../ui/marine-figure.js';
 import { timeAtClick } from '../../ui/hint-strip.js';
 import { escapeHtml, azimuthName } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 import { dayRange, formatDate, formatTime, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const DAY = 86400000;
@@ -77,11 +78,21 @@ export default {
       </div>
       <div class="mr-foot">
         <div class="mr-explain" hidden>
-        <p class="note">潮位は海面の高さの計算値で、平均海面からの高さです。潮の満ち引きのほか、気圧（低気圧で海面が吸い上げられる）などのゆっくりした変化も入っています。潮位表の数字（大潮の平均的な干潮面を 0 とする）とは基準が違うので、高さの数字より「満潮・干潮の時刻」と「潮位の差」を目安にしてください。満潮・干潮の時刻は1時間ごとの計算値から求めたおおよその時刻です。</p>
-        <p class="note">潮名は月の満ち欠け（旧暦の日付）による呼び方で、潮見表で広く使われる区分です（大潮：旧暦1〜3・14〜17・30日、中潮、小潮、長潮：10・25日、若潮：11・26日）。</p>
-        <p class="note">波の高さは有義波高（ある時間に来る波のうち、高いほうから3分の1の平均）です。ときどき、この2倍近い波が来ることがあります。呼び方は WMO（世界気象機関）の海面状態の区分です。うねりは遠くの台風や低気圧から伝わってくる波で、風が弱くても磯や堤防に大きな波が打ち寄せることがあります。</p>
-        <p class="note mr-notice">${escapeHtml(config.marine.notice)}</p>
-        <p class="note">${config.marine.officialLinks.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`).join('　')}</p>
+        ${shortNotice(escapeHtml(config.marine.shortNotice))}
+        ${moreHtml(
+          `<h4>潮位</h4>${bullets([
+            '海面の高さの計算値で、<b>平均海面</b>からの高さ。気圧などのゆっくりした変化も入っている',
+            '潮位表の数字（大潮の平均的な干潮面が 0）とは基準が違う。高さより<b>満潮・干潮の時刻</b>と<b>潮位の差</b>を目安に',
+            '満潮・干潮の時刻は、1時間ごとの計算値から求めたおおよその時刻',
+            '潮名は旧暦の日付による呼び方（大潮：旧暦1〜3・14〜17・30日、長潮：10・25日、若潮：11・26日、ほかに中潮・小潮）',
+          ])}<h4>波</h4>${bullets([
+            '波の高さは<b>有義波高</b>（高いほうから3分の1の平均）。ときどき2倍近い波が来る',
+            '呼び方は WMO（世界気象機関）の海面状態の区分',
+            '<b>うねり</b>は遠くの台風や低気圧から来る波。風が弱くても磯や堤防に大きな波が打ち寄せることがある',
+          ])}<h4>注意</h4>${bullets([escapeHtml(config.marine.notice)])}
+          <p class="note">${config.marine.officialLinks.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`).join('　')}</p>`,
+          { title: 'くわしく（潮位・波の見かた・注意）' },
+        )}
         </div>
         <p class="note mr-fetched"></p>
         <p class="note">

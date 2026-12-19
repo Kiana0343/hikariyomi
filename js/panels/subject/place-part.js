@@ -18,6 +18,7 @@ import { icon } from '../../ui/icons.js';
 import { sectionFigureSvg } from '../../ui/section-figure.js';
 import { azimuthName, deg, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets } from '../../ui/more.js';
 import { dayRange, formatDate, formatTime } from '../../core/time.js';
 import { moonSvg } from '../../ui/moon-figure.js';
 import { normalizeTarget } from '../../core/target.js';
@@ -92,7 +93,7 @@ export default {
             <button type="button" class="tg-al-more" hidden></button>
             <button type="button" class="btn tg-al-again" hidden>${icon('search', 18)}表示中の日から探し直す</button>
           </div>
-          <p class="note">太陽・月の中心が被写体の方位を通る瞬間に、中心の高さと被写体の頂上の高さ（見上げる角度）がどれだけずれるかで分けています。◎ 頂上にぴったり（ずれが半径の ${Math.round(config.alignment.justRatio * 100)}% 以内）、○ 円盤が頂上にかかる、△ 少しずれる（直径の約2倍まで）。★ は何日か続けて近くを通るときの、いちばん近い日です。押すとその日時に移り、地図の太陽・月の線が被写体の方を向きます。</p>
+          <p class="note">◎ 頂上にぴったり　○ 円盤がかかる　△ 少しずれる　★ 続く日のうち、いちばん近い日。押すとその日時へ。</p>
         </div>
 
         <div class="tg-height">
@@ -103,14 +104,25 @@ export default {
             <span>m</span>
             <button type="button" data-hstep="10" aria-label="10m 高く">＋</button>
           </div>
-          <p class="note">塔・ビル・橋・灯台などは標高データに入っていないので、地面からの高さを入れてください。山の頂上なら 0 のままで大丈夫です。</p>
+          <p class="note">塔・ビル・橋などは地面からの高さを入れる（山なら 0 のまま）。</p>
         </div>
-        <p class="note tg-site"></p>
       </div>
       <div class="tg-foot">
-        <p class="note map-key"><i class="map-key__line is-target"></i>地図の線で撮影地と被写体を結びます。<i class="map-key__line is-target-hidden"></i>点線の区間は、撮影地から地面が見えないところです（手前の地形の陰）。</p>
-        <p class="note">見通しは、2点を結ぶ線の上の標高を調べ、目の高さ ${config.horizon.eyeHeightM}m から見上げる角度がいちばん大きい地形で決めています。遠くほど地球の丸みで沈む分と、光の曲がりで少し持ち上がって見える分（係数 ${config.horizon.refractionK}）を入れています。断面図は、見通しの線がまっすぐになるように、地球の丸みを2点のあいだの盛り上がりとして描いています。</p>
-        <p class="note">${escapeHtml(config.target.notice)}</p>
+        ${moreHtml(
+          `<h4>この2点の値</h4><p class="note tg-site"></p><h4>地図の線</h4>${bullets([
+            '<i class="map-key__line is-target"></i><b>実線</b>：撮影地と被写体を結ぶ線',
+            '<i class="map-key__line is-target-hidden"></i><b>点線</b>：撮影地から地面が見えない区間（手前の地形の陰）',
+          ])}<h4>見通しの決め方</h4>${bullets([
+            `2点を結ぶ線の上の標高を調べ、目の高さ ${config.horizon.eyeHeightM}m から見上げる角度がいちばん大きい地形で決める`,
+            `遠くほど地球の丸みで沈む分と、光の曲がりで少し持ち上がって見える分（係数 ${config.horizon.refractionK}）を入れている`,
+            '断面図は、見通しの線がまっすぐになるよう、地球の丸みを2点のあいだの盛り上がりとして描く',
+          ])}<h4>ダイヤモンド・パールの印</h4>${bullets([
+            '太陽・月の中心が被写体の方位を通る瞬間の、中心の高さと被写体の頂上の高さのずれで分ける',
+            `◎ ずれが半径の ${Math.round(config.alignment.justRatio * 100)}% 以内　○ 円盤が頂上にかかる　△ 直径の約2倍まで`,
+            '★ は何日か続けて近くを通るときの、いちばん近い日。押すと地図の太陽・月の線が被写体の方を向く',
+          ])}<h4>注意</h4>${bullets([escapeHtml(config.target.notice)])}`,
+          { title: 'くわしく（2点の値・地図の線・見通しの決め方）' },
+        )}
         <p class="note">標高：<a href="https://maps.gsi.go.jp/development/ichiran.html#dem" target="_blank" rel="noopener">国土地理院 標高タイル</a>（基盤地図情報 数値標高モデル）</p>
       </div>`;
 

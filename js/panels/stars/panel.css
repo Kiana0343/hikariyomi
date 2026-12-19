@@ -104,7 +104,6 @@
 
 .st-foot { margin-top: 10px; }
 .st-foot a { color: inherit; }
-.st-notice { color: var(--text); }
 
 /* 夜の空の図の凡例 */
 .sw.st-sw-gc { background: var(--nf-gc); }
