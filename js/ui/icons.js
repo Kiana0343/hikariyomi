@@ -83,6 +83,13 @@ const PATHS = {
   // すべて開く：真ん中から上下へ広げる矢印
   unfoldAll: '<path d="M4 12h16"/><path d="m8.5 8 3.5-3.5L15.5 8M8.5 16l3.5 3.5 3.5-3.5"/>',
   // 注意：三角に「！」
+  // 撮影地と被写体：手前の目から、山の向こうの旗へ見通す
+  sight: '<circle cx="4" cy="15.5" r="1.8"/><path d="M6 14.6 18.5 7.5" stroke-dasharray="2 2.2"/><path d="M19 12.5V3.5l4 1.8-4 1.8" stroke-width="1.5"/><path d="M2.5 20.5h19"/><path d="M8.5 20.5 12.5 16l4 4.5"/>',
+  flag: '<path d="M6 21V3.5"/><path d="M6 4h11l-3 4 3 4H6"/>',
+  swap: '<path d="M4 8h14M15 4.5 18.5 8 15 11.5"/><path d="M20 16H6M9 12.5 5.5 16 9 19.5"/>',
+  ruler: '<rect x="2.5" y="8" width="19" height="8" rx="1"/><path d="M6.5 8v3M10 8v4.5M13.5 8v3M17 8v4.5"/>',
+  compassNeedle: '<circle cx="12" cy="12" r="8.5"/><path d="M12 5.5 14.5 12 12 18.5 9.5 12z"/><path d="M9.5 12h5" stroke-width="1.2"/>',
+  updown: '<path d="M2.5 20.5h19"/><path d="M4 20.5 9 13l3 3.5 4.5-8 4 12"/><path d="M19.5 3.5v5M17.5 5.5l2-2 2 2"/>',
   alert: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
 };
 

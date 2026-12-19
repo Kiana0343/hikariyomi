@@ -1,7 +1,7 @@
 // URL のパラメータ（?lat=…&lon=…）と、アプリの状態とを行き来させます。共有用です。
 //
 //   readUrlState(location.search, config)
-//     … URL から { location, datetime, basemap, zoom, subject } を読み取る（書いていない項目は入らない）
+//     … URL から { location, datetime, basemap, zoom, subject, target } を読み取る（書いていない項目は入らない）
 //   buildShareUrl(state, config, { zoom })
 //     … 今の状態を表す URL を作る（LINE などで送るとき用）
 //   clearUrlState(config)
@@ -10,9 +10,11 @@
 // 項目名は js/config.js の urlParams、日時は config.timeZone（日本時間）で書きます。例：
 //   ?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山&dir=200
 //   dir は被写体の向き（面なら正面の向き 200、線なら L45s135h45u45＝線の向き・立ち位置・進行方向・上り。読み書きは js/core/subject.js）
+//   tg は撮影地と被写体の「被写体」の地点（tg=35.36060,138.72740、地面からの高さがあれば tg=35.71010,139.81070,634。js/core/target.js）
 
 import { zonedDate, zonedParts } from './time.js';
 import { readSubject, writeSubject } from './subject.js';
+import { readTarget, writeTarget } from './target.js';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -49,6 +51,9 @@ export function readUrlState(search, config) {
   const sj = readSubject(q.get(k.subject));
   if (sj) out.subject = sj;
 
+  const tg = readTarget(q.get(k.target), config);
+  if (tg) out.target = tg;
+
   return out;
 }
 
@@ -70,6 +75,8 @@ export function stateToQuery(state, config, { zoom } = {}) {
   if (zoom != null) q.set(k.zoom, String(Math.round(zoom * 10) / 10));
   const sj = writeSubject(state.subject);
   if (sj) q.set(k.subject, sj);
+  const tg = writeTarget(state.target, config);
+  if (tg) q.set(k.target, tg);
   return q.toString();
 }
 

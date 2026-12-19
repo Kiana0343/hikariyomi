@@ -14,8 +14,10 @@
 //           // 軌道の上の点（1時間ごとなど）。label は点の横に出す小さな文字
 //       { type: 'sky-icon', azimuth, altitude, html: '<svg…>', key: 'sun', tone: 'sun' },
 //           // 空の位置に置く印（太陽・月の絵）。地平線の下にあるときは円のふちに薄く置く
-//       { type: 'line', role: '…', coords: [[lon, lat], ...] },
-//           // 地図上の座標をそのまま結ぶ線（フェーズ3の「撮影地と被写体」などで使う予定）
+//       { type: 'line', role: '…', coords: [[lon, lat], ...], dashed: false },
+//           // 地図上の座標をそのまま結ぶ線（山の稜線、撮影地と被写体を結ぶ線など）
+//       { type: 'marker', coords: [lon, lat], html: '<svg…>', tone: 'target', key: 'target' },
+//           // 地図上の座標に置く印（被写体の旗など）。html の代わりに label（文字）でもよい
 //     ],
 //   });
 //   ctx.overlays.clear('sun');
@@ -232,6 +234,15 @@ export function createOverlays({ config }) {
           }
           case 'line': {
             if (Array.isArray(item.coords) && item.coords.length > 1) features.push(line(item.coords, item));
+            break;
+          }
+          case 'marker': {
+            if (!Array.isArray(item.coords)) return;
+            htmls.set(key, {
+              lngLat: item.coords,
+              html: item.html ?? escapeHtml(item.label ?? ''),
+              className: `ov-mark ov-mark--${item.tone ?? 'plain'}`,
+            });
             break;
           }
           default:
