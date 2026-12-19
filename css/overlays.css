@@ -63,7 +63,9 @@
 .map-key__line.is-sun-thin { border-color: #E2A13B; }
 .map-key__line.is-moon-now { border-top-width: 4px; border-color: #44628C; }
 .map-key__line.is-moon-thin { border-color: #5B7BA6; }
+.map-key__line.is-ridge { border-color: #6E4F2C; }
 /* 地図を暗くしているときの線の色（js/config.js の mapOverlay.themeStyles と同じ色） */
 [data-map="dark"] .map-key__line.is-sun-now { border-color: #F0B24E; }
 [data-map="dark"] .map-key__line.is-moon-now { border-color: #A9C0E0; }
 [data-map="dark"] .map-key__line.is-moon-thin { border-color: #8FA9CF; }
+[data-map="dark"] .map-key__line.is-ridge { border-color: #D9B98F; }

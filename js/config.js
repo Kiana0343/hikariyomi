@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.12.3',
+  version: '0.13.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -25,7 +25,7 @@ export const CONFIG = {
     refractionDeg: (35 + 8 / 60) / 60,
     // 太陽の半径（km）。日の出入りは「太陽の上の縁」が地平線に接する時刻なので、見かけの大きさの計算に使う
     sunRadiusKm: 696000,
-    // 観測地の高さ（m）。今は 0（海面の高さの平らな地平線）。山の影はフェーズ3で扱う
+    // 観測地の高さ（m）。0（海面の高さの平らな地平線）。山に隠れる実際の時刻は horizon（山の稜線と日の出入り）で別に計算する
     observerHeightM: 0,
   },
 
@@ -74,6 +74,8 @@ export const CONFIG = {
       // 被写体の向き（被写体パネル）：正面の向き（面）と、線路・海岸線などの向き（線）
       'subject-face': { type: 'line', color: '#C0473A', width: 3, casing: 'rgba(255,255,255,0.85)' },
       'subject-line': { type: 'line', color: '#1C2230', width: 3, casing: 'rgba(255,255,255,0.85)', dash: [3, 1.5] },
+      // 山の稜線（山の稜線と日の出入りパネル）：地平線を作っている地形の位置
+      'horizon-ridge': { type: 'line', color: '#6E4F2C', width: 2, casing: 'rgba(255,255,255,0.75)' },
     },
     // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
@@ -89,6 +91,7 @@ export const CONFIG = {
         'sun-hour': { color: '#1C2230', stroke: '#F0B24E' },
         'subject-face': { color: '#E0705F', casing: 'rgba(0,0,0,0.65)' },
         'subject-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
+        'horizon-ridge': { color: '#D9B98F', casing: 'rgba(0,0,0,0.6)' },
       },
     },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
@@ -209,6 +212,33 @@ export const CONFIG = {
     ],
     url: 'https://cyberjapandata.gsi.go.jp/xyz/{id}/{z}/{x}/{y}.png',
     timeoutSec: 10,
+  },
+
+  // 山の稜線と実際の日の出入り（通信 js/api/elevation.js の fetchTerrain、計算 js/calc/horizon.js、表示 js/panels/horizon/）
+  //   国土地理院の標高タイル（10mメッシュ dem_png）を、近くは細かく・遠くは粗いタイルで読み、
+  //   地点から 360° の方向ごとに「いちばん高く見える地形の角度」（地平線のプロファイル）を出す
+  horizon: {
+    demId: 'dem_png', // 標高タイルの種類（ズーム 0〜14。日本全国を覆う10mメッシュ）。URL は elevation.url を使う
+    // 距離ごとに使うズーム（toM までの範囲をそのズームのタイルで見る）。遠いほど粗い（1画素：z14≒8m、z12≒31m、z10≒125m、z8≒500m）
+    bands: [
+      { zoom: 14, toM: 1500 },
+      { zoom: 12, toM: 8000 },
+      { zoom: 10, toM: 35000 },
+      { zoom: 8, toM: 150000 }, // 150km 先まで（富士山なら 150km 先でも地平線より上に見える）
+    ],
+    startM: 30, // これより近い地面は見ない（足元の細かい凹凸で角度が大きく出ないように）
+    stepPx: 1, // 方向線の上を、タイルの何画素ごとに調べるか
+    azStepDeg: 0.5, // 方向の刻み（度）。太陽・月の見かけの大きさ（約0.5°）に合わせる
+    eyeHeightM: 1.6, // 目（カメラ）の高さ（地面から m）
+    earthRadiusM: 6371008.8,
+    refractionK: 0.13, // 地上の景色が光の曲がりで持ち上がって見える割合（測量で使う標準の値）。地球の丸みの影響を (1 − k) 倍にする
+    sampleMin: 2, // 太陽・月の位置を調べる間隔（分）。境目は1秒の細かさまで詰める
+    concurrency: 6, // 標高タイルを同時に取りにいく数
+    timeoutSec: 20,
+    peakLabels: 4, // 図に距離を書く山の数（高く見える順）
+    // パノラマの図：横は 1° あたりの幅（px）。拡大は横にスクロールして見る
+    figure: { zoomPxPerDeg: 3, fitPxPerDeg: 0.95, height: 190, minTopDeg: 8, maxTopDeg: 40, marginDeg: 4 },
+    notice: '国土地理院の標高データ（地面の高さ）から計算しています。建物や木は入っていないので、街の中や林の中では実際より早く日が出て遅く沈む結果になります。遠くの山は粗いデータで見ているため、少し低めに出ることがあります。',
   },
 
   // 大気質（通信 js/api/air.js）。Open-Meteo の Air Quality API（元のデータは Copernicus 大気監視サービス CAMS）
@@ -487,7 +517,7 @@ export const CONFIG = {
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
-    { name: '標高タイル（地点の標高）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
+    { name: '標高タイル（地点の標高・山の稜線）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
     {
       name: 'Weather data by Open-Meteo.com',
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',

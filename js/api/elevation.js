@@ -5,14 +5,21 @@
 //       config.elevation.sources を上から順に試し、値のある最初のものを使う（5mメッシュ → 10mメッシュ）。
 //       日本の外や海の上など、どれにも値が無ければ elevation: null
 //
+//   fetchTerrain({ lat, lon }, config, { onProgress })
+//     → Promise<Terrain>  地点のまわり（config.horizon.bands の距離まで）の標高タイルをまとめて読み込み、
+//       どこの標高でも引ける道具を返す（山の稜線・地形の断面の計算に使う。計算は js/calc/horizon.js）
+//       Terrain = { lat, lon, siteZ（地点の標高 m。5mメッシュを優先）, siteSource, bands, maxZ（読み込んだ範囲のいちばん高い所 m）,
+//                   tileCount, heightAt(lat, lon, zoom) … その地点の標高（m）。海・値なしは 0 }
+//       onProgress(読み終えた数, 全部の数) … 読み込みの進み具合（省略可）
+//
 // 標高タイルは 256×256 の PNG 画像で、1つの画素の色（R・G・B）が標高を表します（国土地理院の仕様）：
 //   x = R×65536 + G×256 + B
 //   x < 2^23 なら 標高 = x × 0.01 m、x > 2^23 なら 標高 = (x − 2^24) × 0.01 m、x = 2^23 は「値なし」
-// 画像を canvas に描いて、その画素の色を読みます（地理院のタイルは他のサイトからの読み取りを許可しています）。
+// 画像を canvas に描いて、その画素の色を読みます（地理院のタイルは他のサイトからの読み取りを許可しています＝CORS）。
 // 同じタイルは覚えておき、近くの地点ではもう一度取りにいきません。フェーズ3（地形と影）でもこの読み方を使います。
 
 const tileCache = new Map(); // url → Promise<Uint8ClampedArray|null>（RGBA の並び）
-const MAX_TILES = 64;
+const MAX_TILES = 128; // 山の稜線の計算で1地点あたり 30〜60 枚使う
 const TILE = 256;
 
 export class ElevationError extends Error {
@@ -40,35 +47,36 @@ export function decodeElevation(r, g, b) {
   return (x < 8388608 ? x : x - 16777216) * 0.01;
 }
 
+// タイルを1枚読み込む → RGBA の並び。その場所にタイルが無い（404：海の上・日本の外など）ときは null。
+// 通信の失敗・時間切れは ElevationError（404 と区別するため、画像ではなく fetch で取りにいく）
 function loadTile(url, timeoutSec) {
   if (tileCache.has(url)) return tileCache.get(url);
-  const job = new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const timer = setTimeout(() => {
-      img.src = '';
-      reject(new ElevationError('標高を読み込めませんでした（時間切れ）。'));
-    }, timeoutSec * 1000);
-    img.onload = () => {
+  const job = (async () => {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl?.abort(), timeoutSec * 1000);
+    let res;
+    try {
+      res = await fetch(url, { mode: 'cors', signal: ctrl?.signal });
+    } catch (err) {
+      throw new ElevationError(err?.name === 'AbortError' ? '標高を読み込めませんでした（時間切れ）。' : '標高を読み込めませんでした（通信エラー）。');
+    } finally {
       clearTimeout(timer);
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = TILE;
-        canvas.height = TILE;
-        const c2d = canvas.getContext('2d', { willReadFrequently: true });
-        c2d.drawImage(img, 0, 0);
-        resolve(c2d.getImageData(0, 0, TILE, TILE).data);
-      } catch (err) {
-        reject(new ElevationError('標高の画像を読めませんでした。'));
-      }
-    };
-    // 404（その場所にタイルが無い：海の上・日本の外など）も、ここに来る
-    img.onerror = () => {
-      clearTimeout(timer);
-      resolve(null);
-    };
-    img.src = url;
-  });
+    }
+    if (res.status === 404) return null;
+    if (!res.ok) throw new ElevationError(`標高を読み込めませんでした（${res.status}）。`);
+    try {
+      const bitmap = await createImageBitmap(await res.blob());
+      const canvas = document.createElement('canvas');
+      canvas.width = TILE;
+      canvas.height = TILE;
+      const c2d = canvas.getContext('2d', { willReadFrequently: true });
+      c2d.drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      return c2d.getImageData(0, 0, TILE, TILE).data;
+    } catch {
+      throw new ElevationError('標高の画像を読めませんでした。');
+    }
+  })();
   tileCache.set(url, job);
   // 失敗したものは覚えない（電波が戻ったら取り直せるように）
   job.catch(() => tileCache.delete(url));
@@ -92,4 +100,150 @@ export async function fetchElevation({ lat, lon }, config) {
     if (h != null) return { elevation: h, source: src };
   }
   return { elevation: null, source: null };
+}
+
+// ===== 広い範囲の標高（山の稜線・地形の断面） =====
+
+const EARTH_CIRCUMFERENCE_M = 40075016.686;
+
+// 緯度・経度 → Web メルカトルの 0〜1 の座標
+export function toMercator(lat, lon) {
+  const rad = (lat * Math.PI) / 180;
+  return { mx: (lon + 180) / 360, my: (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 };
+}
+
+// その緯度で、ズーム z のタイルの1画素が何 m か
+export function tileMetersPerPixel(lat, z) {
+  return (EARTH_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
+}
+
+// 地点から radiusM までを覆うタイルのうち、innerM より外側の輪にかかるもの（タイル番号の一覧）
+function tilesForRing(lat, lon, z, innerM, radiusM) {
+  const { mx, my } = toMercator(lat, lon);
+  const world = TILE * 2 ** z;
+  const cx = mx * world;
+  const cy = my * world;
+  // メルカトルは緯度で縮尺が変わるので、少し広めに取る
+  const rPx = (radiusM / tileMetersPerPixel(lat, z)) * 1.04 + 2;
+  const inPx = Math.max(0, (innerM / tileMetersPerPixel(lat, z)) * 0.96 - 2);
+  const n = 2 ** z;
+  const out = [];
+  for (let ty = Math.max(0, Math.floor((cy - rPx) / TILE)); ty <= Math.min(n - 1, Math.floor((cy + rPx) / TILE)); ty++) {
+    for (let tx = Math.floor((cx - rPx) / TILE); tx <= Math.floor((cx + rPx) / TILE); tx++) {
+      // タイルの四角の中で、中心にいちばん近い点・いちばん遠い点
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      const nx = Math.max(x0, Math.min(cx, x0 + TILE)) - cx;
+      const ny = Math.max(y0, Math.min(cy, y0 + TILE)) - cy;
+      if (Math.hypot(nx, ny) > rPx) continue;
+      const fx = Math.max(Math.abs(x0 - cx), Math.abs(x0 + TILE - cx));
+      const fy = Math.max(Math.abs(y0 - cy), Math.abs(y0 + TILE - cy));
+      if (Math.hypot(fx, fy) < inPx) continue;
+      out.push({ x: ((tx % n) + n) % n, y: ty });
+    }
+  }
+  return out;
+}
+
+// RGBA の並び → 標高（m）の並び（値なし・透明は 0＝海面とみなす）と、いちばん高い値
+function decodeTile(rgba) {
+  const out = new Float32Array(TILE * TILE);
+  let max = 0;
+  for (let i = 0, j = 0; j < out.length; i += 4, j++) {
+    if (rgba[i + 3] === 0) continue;
+    const h = decodeElevation(rgba[i], rgba[i + 1], rgba[i + 2]);
+    if (h == null) continue;
+    out[j] = h;
+    if (h > max) max = h;
+  }
+  return { heights: out, max };
+}
+
+// 読み込んだタイルから、ズーム z の画素の位置（小数）での標高を引く（まわり4画素から直線で補う）
+function makeSampler(tiles) {
+  const n = (z) => 2 ** z;
+  const get = (z, gx, gy) => {
+    const N = n(z);
+    const tx = Math.floor(gx / TILE);
+    const ty = Math.floor(gy / TILE);
+    const t = tiles.get(`${z}/${((tx % N) + N) % N}/${ty}`);
+    if (!t) return 0;
+    return t[(gy - ty * TILE) * TILE + (gx - tx * TILE)];
+  };
+  return (z, px, py) => {
+    const u = px - 0.5;
+    const v = py - 0.5;
+    const x0 = Math.floor(u);
+    const y0 = Math.floor(v);
+    const fx = u - x0;
+    const fy = v - y0;
+    const a = get(z, x0, y0);
+    const b = get(z, x0 + 1, y0);
+    const c = get(z, x0, y0 + 1);
+    const d = get(z, x0 + 1, y0 + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+}
+
+export async function fetchTerrain({ lat, lon }, config, { onProgress } = {}) {
+  const cfg = config.horizon;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new ElevationError('通信できません（オフラインです）。');
+  }
+  // 読み込むタイルの一覧（距離の帯ごとに、その帯の輪にかかるもの）
+  const jobs = [];
+  let inner = 0;
+  for (const band of cfg.bands) {
+    for (const t of tilesForRing(lat, lon, band.zoom, inner, band.toM)) jobs.push({ z: band.zoom, ...t });
+    inner = band.toM;
+  }
+  const tiles = new Map(); // 'z/x/y' → Float32Array
+  let maxZ = 0;
+  let done = 0;
+  onProgress?.(0, jobs.length);
+  const queue = [...jobs];
+  let failed = false;
+  const worker = async () => {
+    while (queue.length && !failed) {
+      const j = queue.shift();
+      const url = config.elevation.url.replace('{id}', cfg.demId).replace('{z}', j.z).replace('{x}', j.x).replace('{y}', j.y);
+      let rgba;
+      try {
+        rgba = await loadTile(url, cfg.timeoutSec);
+      } catch (err) {
+        failed = true; // 1枚でも読めなければ、残りは取りにいかない（稜線が欠けるので、あとで取り直す）
+        throw err;
+      }
+      if (rgba) {
+        const { heights, max } = decodeTile(rgba);
+        tiles.set(`${j.z}/${j.x}/${j.y}`, heights);
+        if (max > maxZ) maxZ = max;
+      }
+      done += 1;
+      onProgress?.(done, jobs.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(cfg.concurrency, jobs.length) }, worker));
+
+  const sample = makeSampler(tiles);
+  const heightAt = (la, lo, z) => {
+    const { mx, my } = toMercator(la, lo);
+    const world = TILE * 2 ** z;
+    return sample(z, mx * world, my * world);
+  };
+  // 地点の標高は 5m メッシュを優先（無ければ読み込んだ 10m メッシュから）
+  let siteZ = null;
+  let siteSource = null;
+  try {
+    const e = await fetchElevation({ lat, lon }, config);
+    siteZ = e.elevation;
+    siteSource = e.source;
+  } catch {
+    // 地点の標高だけ読めなくても、読み込んだタイルから補う
+  }
+  if (siteZ == null) {
+    siteZ = heightAt(lat, lon, cfg.bands[0].zoom);
+    siteSource = null;
+  }
+  return { lat, lon, siteZ, siteSource, bands: cfg.bands, maxZ, tileCount: tiles.size, heightAt, sampleMercator: sample };
 }
