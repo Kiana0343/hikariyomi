@@ -31,7 +31,7 @@
 // 複数のモデルを頼むと、返事の項目名の後ろにモデル名が付きます（例：temperature_2m_jma_seamless）。
 // モデルが1つのときは付かないので、両方の形に対応しています。
 
-import { getJson, fetchedAt, forget } from './http.js';
+import { getJson, fetchedAt, forget, isSaved } from './http.js';
 
 export function weatherUrl({ lat, lon }, config) {
   const w = config.weather;
@@ -55,7 +55,7 @@ export async function fetchHourlyWeather(location, config, { force = false } = {
   const url = weatherUrl(location, config);
   if (force) forget(url);
   const body = await getJson(url, { cacheMin: config.weather.cacheMin, timeoutSec: config.weather.timeoutSec });
-  return { ...normalize(body, config), url, fetchedAt: new Date(fetchedAt(url) ?? Date.now()) };
+  return { ...normalize(body, config), url, fetchedAt: new Date(fetchedAt(url) ?? Date.now()), saved: isSaved(url) };
 }
 
 // 返事の JSON を、モデルをまとめた形に直す。
@@ -149,6 +149,7 @@ export async function fetchPathClouds(points, config, { force = false } = {}) {
     points: points.map((p, i) => ({ ...p, ...normalize(list[i], config, opts) })),
     url,
     fetchedAt: new Date(fetchedAt(url) ?? Date.now()),
+    saved: isSaved(url),
   };
 }
 
@@ -187,5 +188,5 @@ export async function fetchProfile(location, config, { force = false } = {}) {
   if (force) forget(url);
   const body = await getJson(url, { cacheMin: config.weather.cacheMin, timeoutSec: config.weather.timeoutSec });
   const data = normalize(body, config, { models: config.fog.models, names: profileNames(config) });
-  return { ...data, levels: [...config.fog.pressureLevels], url, fetchedAt: new Date(fetchedAt(url) ?? Date.now()) };
+  return { ...data, levels: [...config.fog.pressureLevels], url, fetchedAt: new Date(fetchedAt(url) ?? Date.now()), saved: isSaved(url) };
 }

@@ -1,0 +1,127 @@
+/* PWA の仕上げ（0.17.0〜）：お気に入りの管理画面、オフラインの印、端末への保存とホーム画面への追加の案内 */
+
+/* ===== お気に入りの管理画面（js/ui/favorites-manager.js） ===== */
+.fm {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: rgba(18, 22, 31, 0.45);
+}
+.fm[hidden] { display: none; }
+html.has-modal, html.has-modal body { overflow: hidden; }
+.fm__box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg);
+  color: var(--text);
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.fm__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fm__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.fm__title svg { color: var(--accent-text); }
+.fm__close {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.fm__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.fm__count { margin-left: auto; font-size: 13px; color: var(--text-sub); }
+.fm__help { margin: 4px 0 10px; }
+.fm__empty { color: var(--text-sub); font-size: 14px; }
+.fm__empty[hidden] { display: none; }
+.fm__list { list-style: none; margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom) + 24px); }
+.fm__item {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.fm__num { padding-top: 12px; font-family: var(--font-num); font-size: 12px; color: var(--text-sub); text-align: right; }
+.fm__fields { min-width: 0; display: grid; gap: 6px; }
+.fm__field { display: grid; grid-template-columns: 2.6em 1fr; align-items: center; gap: 6px; font-size: 12px; color: var(--text-sub); }
+.fm__field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px より小さいと、iPhone が欄を押したときに画面を拡大してしまう */
+}
+.fm__name { font-weight: 600; }
+.fm__where { margin: 0 0 0 calc(2.6em + 6px); font-family: var(--font-num); font-size: 11px; color: var(--text-sub); }
+.fm__acts { display: grid; grid-template-columns: repeat(2, 40px); gap: 4px; }
+.fm__btn {
+  width: 40px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fm__btn:disabled { opacity: 0.35; cursor: default; }
+.fm__del { color: var(--text-sub); }
+.fm__del.is-armed { background: var(--c-red); border-color: var(--c-red); color: #FFFFFF; }
+@media (min-width: 600px) {
+  .fm { align-items: center; padding: 24px; }
+  .fm__box { max-height: 100%; border-radius: var(--radius); padding-top: 8px; }
+  .fm__acts { grid-template-columns: repeat(4, 40px); }
+}
+
+/* ===== オフラインの印（js/ui/offline.js）：検索欄の下 ===== */
+.offline-badge {
+  position: absolute;
+  z-index: 5;
+  top: calc(env(safe-area-inset-top) + 62px);
+  left: calc(env(safe-area-inset-left) + 10px);
+  max-width: calc(100% - 80px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c-amber);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.offline-badge[hidden] { display: none; }
+.offline-badge svg { flex: none; color: var(--accent-text); }
+
+/* ===== 端末への保存とホーム画面への追加（シートのいちばん下、出典の上） ===== */
+.app-info { padding: 14px 0 4px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-sub); }
+.app-info h2 { margin: 0 0 6px; font-size: 13px; color: var(--text-sub); letter-spacing: 0.04em; }
+.app-info p { margin: 4px 0; }
+.app-info__usage { font-family: var(--font-num); color: var(--text); }
+.app-info__btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.app-info__btns .btn { min-height: 36px; font-size: 13px; padding: 0 10px; }
+.app-info__install { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 6px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.app-info__install[hidden] { display: none; }
+.app-info__install svg { flex: none; color: var(--accent-text); margin-top: 1px; }
+.app-info__install ol { margin: 4px 0 0; padding-left: 1.3em; }

@@ -12,6 +12,8 @@
 //
 // 1つのローダーが覚えるのは最後の1件だけです（地点を変えたら、前の地点のデータは捨てる）。
 
+const SAVED_RETRY_MIN = 1;
+
 export function createLoader({ fetch, maxAgeMin = 30, retryAfterMs = 60000, onChange = () => {} }) {
   let data = null;
   let dataKey = null;
@@ -56,7 +58,9 @@ export function createLoader({ fetch, maxAgeMin = 30, retryAfterMs = 60000, onCh
     // 必要なら取りにいき、今の状態を返す（取りにいった場合は loading: true）
     ensure(key, args, { force = false } = {}) {
       if (key == null) return { data: null, loading: false, error: null };
-      const fresh = dataKey === key && Date.now() - loadedAt < maxAgeMin * 60000;
+      // オフラインで保存した返事（data.saved。0.17.0〜）は1分で取り直しを試す（電波が戻ったら最新に）
+      const age = data?.saved ? SAVED_RETRY_MIN : maxAgeMin;
+      const fresh = dataKey === key && Date.now() - loadedAt < age * 60000;
       const recentError = error && error.key === key && Date.now() - error.at < retryAfterMs;
       if (force || (!fresh && loadingKey !== key && !recentError)) load(key, args, force);
       return status(key);

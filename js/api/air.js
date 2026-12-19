@@ -6,7 +6,7 @@
 //       values の形は天気（js/api/weather.js）と同じ：1時間ごとの配列、無い時刻は null。
 //       日本では CAMS global（約45km・3時間ごと）の値で、間の時刻は Open-Meteo がつないだ値です。
 
-import { getJson, fetchedAt, forget } from './http.js';
+import { getJson, fetchedAt, forget, isSaved } from './http.js';
 
 export function airUrl({ lat, lon }, config) {
   const a = config.air;
@@ -41,5 +41,6 @@ export async function fetchAirQuality(location, config, { force = false } = {}) 
     grid: { lat: body.latitude, lon: body.longitude },
     url,
     fetchedAt: new Date(fetchedAt(url) ?? Date.now()),
+    saved: isSaved(url), // オフラインのため、保存した返事（0.17.0〜）
   };
 }

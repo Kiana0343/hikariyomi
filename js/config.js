@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.16.1',
+  version: '0.17.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -494,6 +494,15 @@ export const CONFIG = {
   // 端末への保存（localStorage。js/core/storage.js）
   //   key を変えると、それまでの保存内容は読まれなくなります（index.html の最初の小さなスクリプトも同じ key を使います）
   storage: { key: 'hikariyomi', maxFavorites: 200 },
+
+  // オフラインと端末への保存（0.17.0〜。js/ui/offline.js・sw.js）
+  //   保存する枚数の上限は sw.js の LIMIT（地図 2000枚・標高 1500枚・予報 80件）
+  offline: {
+    warmDelaySec: 4, // 開いてからこの秒数のあと、読み込んだファイルをまとめて保存してもらう
+    installHintDelaySec: 8, // iPhone の Safari で初めて開いたとき、ホーム画面への追加のお知らせを出すまでの秒数
+    // 最初の表示では読まないが、オフラインでも要るファイル
+    extraFiles: ['manifest.webmanifest', 'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/favicon.svg', 'assets/logo/logo.svg'],
+  },
 
   // URL で共有するときの項目名（js/core/url-state.js）
   //   例：?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山

@@ -86,6 +86,25 @@
   letter-spacing: 0.04em;
 }
 .search__heading svg { color: var(--accent-text); }
+/* お気に入りの見出しと「管理」ボタン（0.17.0〜） */
+.search__heading-row { display: flex; align-items: center; justify-content: space-between; padding-right: 8px; }
+.search__manage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.search__favs[hidden] .search__heading-row { display: none; }
 .search__favs[hidden] { display: none; }
 .search__empty { margin: 4px 14px 8px; font-size: 13px; color: var(--text-sub); }
 .search__empty[hidden] { display: none; }
