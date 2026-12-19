@@ -8,6 +8,8 @@
 //     … 上空の気温・湿度・高さ（気圧面ごと。霧・雲海。js/api/weather.js）
 //   ctx.api.air.hourly({ lat, lon }, { force })
 //     … 大気質：PM2.5・PM10・黄砂・エアロゾルの量（Open-Meteo Air Quality＝CAMS。js/api/air.js）
+//   ctx.api.marine.hourly({ lat, lon }, { force })
+//     … 海の計算値：潮位・波・海面水温（Open-Meteo Marine＝Copernicus Marine ほか。js/api/marine.js）
 //   ctx.api.elevation.at({ lat, lon })
 //     … 地点の標高（国土地理院の標高タイル。js/api/elevation.js）。{ elevation, source }
 //   ctx.api.geocode.search('富士山')
@@ -18,6 +20,7 @@
 import { fetchHourlyWeather, fetchPathClouds, fetchProfile } from './weather.js';
 import { fetchElevation } from './elevation.js';
 import { fetchAirQuality } from './air.js';
+import { fetchMarine } from './marine.js';
 import { searchPlaces } from './geocode.js';
 
 export function createApi(config) {
@@ -29,6 +32,9 @@ export function createApi(config) {
     },
     air: {
       hourly: (location, opts) => fetchAirQuality(location, config, opts),
+    },
+    marine: {
+      hourly: (location, opts) => fetchMarine(location, config, opts),
     },
     elevation: {
       at: (location) => fetchElevation(location, config),
