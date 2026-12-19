@@ -138,3 +138,37 @@
 
 .mr-foot { margin-top: 10px; }
 .mr-foot a { color: inherit; }
+
+/* けあらし・水鏡（0.19.0〜。./scene-section.js）。色は朝焼けなどと同じ見込みの色（--gl-…） */
+.ms-item { padding: 6px 0; }
+.ms-item + .ms-item { border-top: 1px dashed var(--line); }
+.ms-item__head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.ms-item__head > svg { color: var(--mr-line); flex: none; }
+.ms-item__title { display: flex; flex-direction: column; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.ms-item__title small { font-size: 11px; font-weight: 400; color: var(--text-sub); }
+.ms-item__level { margin-left: auto; padding: 1px 8px; border-radius: var(--radius-sm); font-size: 15px; white-space: nowrap; }
+.ms-item[data-level="poor"] .ms-item__level { color: var(--text-sub); font-weight: 400; font-size: 14px; }
+.ms-item[data-level="fair"] .ms-item__level { background: var(--gl-fair); color: var(--c-ink); }
+.ms-item[data-level="good"] .ms-item__level { background: var(--gl-good); color: var(--c-ink); }
+.ms-item[data-level="high"] .ms-item__level { background: var(--gl-high); color: #fff; }
+[data-tone="dark"] .ms-item[data-level="fair"] .ms-item__level,
+[data-tone="dark"] .ms-item[data-level="good"] .ms-item__level { color: #fff; }
+.ms-item__why { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 0 32px; font-size: 13px; line-height: 1.55; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.ms-item__why b { color: var(--text); }
+.ms-item__why small { font-size: 12px; }
+.ms-jump {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mr-outlook td button[data-grade="best"] { box-shadow: inset 3px 0 0 var(--gl-high); }
+.mr-outlook td button[data-grade="ok"] { box-shadow: inset 3px 0 0 var(--gl-good); }
+.mr-outlook td button[data-grade="windy"] { color: var(--text-sub); }
