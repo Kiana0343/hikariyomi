@@ -1,4 +1,4 @@
-// 撮影地と被写体パネル：地図のピン（撮影地）と、地図で選んだ「被写体」の2点について、
+// 「被写体」パネルの場所の部分（0.18.1〜。それまでの「撮影地と被写体」パネル）：地図のピン（撮影地）と、地図で選んだ「被写体」の2点について、
 // 距離・方位・高低差と、2点を結ぶ線の地形の断面から「被写体が見えるか（見通し）」を出します。
 //
 //   - 被写体は地図をタップして選ぶ（js/ui/map-pick.js）。撮影地と入れ替える・消すこともできる
@@ -373,7 +373,7 @@ export default {
     if (hz && hz.key === calc.horizon.profileKey(from)) {
       const ridge = calc.horizon.horizonAt(hz.profile, result.azimuth);
       const far = calc.horizon.distanceAt(hz.profile, result.azimuth) > result.distanceM * 1.05; // 稜線が被写体より向こうにある
-      if (far && ridge > result.topAngle + 0.3) warns.push(`被写体の向こうに、もっと高く見える山（見上げる角度 ${deg(ridge)}）があります。重なる時刻には、太陽・月はその山の後ろにあって見えません（山の稜線パネルの値）。`);
+      if (far && ridge > result.topAngle + 0.3) warns.push(`被写体の向こうに、もっと高く見える山（見上げる角度 ${deg(ridge)}）があります。重なる時刻には、太陽・月はその山の後ろにあって見えません（山と建物の影パネルの値）。`);
     }
     warn.hidden = !warns.length;
     warn.textContent = warns.join('');

@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.18.0',
+  version: '0.18.1',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -249,7 +249,7 @@ export const CONFIG = {
     notice: '国土地理院の標高データ（地面の高さ）から計算しています。建物や木は入っていないので、街の中や林の中では実際より早く日が出て遅く沈む結果になります。遠くの山は粗いデータで見ているため、少し低めに出ることがあります。',
   },
 
-  // 撮影地と被写体の2点（通信 js/api/elevation.js の fetchSection、計算 js/calc/sightline.js、表示 js/panels/target/）
+  // 撮影地と被写体の2点（通信 js/api/elevation.js の fetchSection、計算 js/calc/sightline.js、表示 js/panels/subject/place-part.js）
   //   ピンの地点を「撮影地」、地図で選んだ点を「被写体」として、距離・方位・高低差と、2点を結ぶ線の地形の断面・見通しを出す。
   //   地球の丸み・光の曲がり（refractionK）・目の高さは horizon と同じ値を使う
   target: {
@@ -268,7 +268,7 @@ export const CONFIG = {
     notice: '国土地理院の標高データ（地面の高さ）から計算しています。建物や木は入っていないので、手前にビルや林があると実際には見えないことがあります。塔やビルが被写体なら「被写体の高さ」に地面からの高さを入れてください。2点が遠いほど粗いデータで見るため、細い尾根は低めに出ることがあります。',
   },
 
-  // ダイヤモンド富士・パール富士の検索（計算 js/calc/alignment.js、表示 js/panels/target/）
+  // ダイヤモンド富士・パール富士の検索（計算 js/calc/alignment.js、表示 js/panels/subject/place-part.js）
   //   太陽・月が被写体の方位を通る瞬間の高さを、被写体の頂上を見上げる角度と比べる
   alignment: {
     days: 365, // 何日分探すか（表示中の日から）
@@ -280,7 +280,7 @@ export const CONFIG = {
     listMax: 40, // 一覧に出す数の上限
   },
 
-  // 建物と影（PLATEAU の3D都市モデル。通信 js/api/plateau.js・b3dm.js、計算 js/calc/buildings.js、表示 js/panels/buildings/）
+  // 建物と影（PLATEAU の3D都市モデル。通信 js/api/plateau.js・b3dm.js、計算 js/calc/buildings.js、表示 js/panels/horizon/buildings-part.js）
   //   ピンのまわりの建物を読み込み、地図に建物（立体にもできる）と、表示中の時刻の影を描く。
   //   どの市区町村のデータがあるかは、PLATEAU のデータカタログ（GraphQL）で毎回調べる（配信は試験運用で、URL が変わることがあるため）
   buildings: {
@@ -322,7 +322,7 @@ export const CONFIG = {
     timeoutSec: 15,
   },
 
-  // 霞み・空の抜けの目安（計算 js/calc/haze.js、表示 js/panels/haze/）
+  // 霞み・空の抜けの目安（計算 js/calc/haze.js、表示 js/panels/fog/haze-part.js）
   //   霞みの点（0〜）＝ エアロゾルの点と PM2.5 の点の大きい方 ＋ 黄砂 ＋ 湿気。点が大きいほど霞む
   haze: {
     // エアロゾルの量（AOD、550nm の光をさえぎる度合い。0.1 未満ならかなり澄んでいる）→ 点
@@ -453,7 +453,7 @@ export const CONFIG = {
     ],
   },
 
-  // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）
+  // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/weather/cautions-section.js）
   cautions: {
     // レンズの曇り：気温と露点の差（℃）。晴れて風の弱い夜は、レンズが空気より coolC ℃ 冷えるとみなして差から引く
     lensFog: { highC: 1, midC: 3, coolC: 2, clearPct: 30, calmMs: 2 },

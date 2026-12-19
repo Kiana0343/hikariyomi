@@ -1,23 +1,22 @@
-// 建物と影パネル：PLATEAU（国土交通省の3D都市モデル）の建物を読み込み、表示中の時刻の建物の影を地図に描きます。
+// 「山と建物の影」パネルの建物の部分（0.18.1〜。それまでの「建物と影」パネル）：PLATEAU（国土交通省の3D都市モデル）の建物を読み込み、表示中の時刻の建物の影を地図に描きます。
 //
 //   - 対応地域か（市区町村・データの年度・LOD）と、読み込んだ建物の数
 //   - 表示中の時刻：ピンの地点が建物の影か、日が当たっているか
 //   - 影の長さの図：高さ 10m の建物の影が、どちらへ何 m 伸びるか（太陽の高さの角度つき）
-//   - 1日の日差し：ピンの地点が建物の影になる時間帯（押すとその時刻へ）。山の稜線パネルで計算済みなら山の影も
+//   - 1日の日差し：建物の影の時間帯は、山の部分（./ridge-part.js）の帯に山の影と合わせて描く（0.18.1〜）
 //   - 地図：建物（「立体で見る」で地図を傾けると立体に）と、表示中の時刻の影（このパネルを開いているときだけ）
-//   - ほかのパネルへ（0.16.1〜）：読み込んだ建物を store の buildings に入れる。光の色帯・被写体の向きと光パネルが、
+//   - ほかのパネルへ（0.16.1〜）：読み込んだ建物を store の buildings に入れる。太陽と光・被写体パネル、山の部分の帯が、
 //     建物の影の時間帯を山の影と同じように重ねる（js/calc/shade.js）
 //
-// 建物のデータは大きいので、このパネルを開いたときだけ取りにいきます（一度読んだ地点は覚えておく）。
+// 建物のデータは大きいので、パネルを開いたときだけ取りにいきます（一度読んだ地点は覚えておく）。
 // 通信は ctx.api.buildings（js/api/plateau.js・b3dm.js）、計算は ctx.calc.buildings（js/calc/buildings.js）、
 // 図は js/ui/shadow-figure.js・hint-strip.js。設定は js/config.js の buildings と mapOverlay.styles（building・building-shadow）。
 
 import { icon } from '../../ui/icons.js';
-import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { shadowFigureSvg } from '../../ui/shadow-figure.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
-import { formatDate, formatDuration, formatTime } from '../../core/time.js';
+import { formatDate, formatTime } from '../../core/time.js';
 
 const FIG_HEIGHT_M = 10; // 影の長さの図の建物の高さ
 
@@ -46,16 +45,7 @@ export default {
         <h3 class="sub">影の長さ（表示中の時刻）</h3>
         <figure class="fig bd-fig"></figure>
 
-        <h3 class="sub">1日の日差し（ピンの地点）</h3>
-        <figure class="fig">
-          <div class="bd-day"></div>
-          <figcaption class="fig__legend">
-            <span><i class="sw bd-sw-sun"></i>日が当たる</span>
-            <span><i class="sw bd-sw-shade"></i>建物の影</span>
-            <span class="bd-legend-ridge" hidden><i class="sw bd-sw-ridge"></i>山の影</span>
-          </figcaption>
-        </figure>
-        <ul class="bd-runs"></ul>
+        <p class="note">ピンの地点が建物の影になる時間帯は、上の「1日の日差し（山と建物の影）」に山の影と合わせて描いています。</p>
         <p class="note bd-site"></p>
       </div>
       <div class="bd-foot">
@@ -93,15 +83,6 @@ export default {
       this.tilt = b.dataset.view === 'tilt';
       ctx.view?.setPitch(this.tilt ? config.buildings.pitchDeg : 0);
       this.render(ctx.store.get(), ctx);
-    });
-    el.querySelector('.bd-runs').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-time]');
-      if (b) ctx.store.set({ datetime: new Date(Number(b.dataset.time)), followNow: false });
-    });
-    el.querySelector('.bd-day').addEventListener('click', (e) => {
-      const svg = e.currentTarget.querySelector('svg');
-      const t = svg && timeAtClick(svg, e.clientX, 10);
-      if (t) ctx.store.set({ datetime: t, followNow: false });
     });
   },
 
@@ -147,21 +128,6 @@ export default {
     const shared = { key, model, covered };
     this.shared = shared;
     queueMicrotask(() => ctx.store.set({ buildings: shared }));
-  },
-
-  lightFor(state, ctx) {
-    const { calc, config } = ctx;
-    const { lat, lon } = state.location;
-    const k = `${lat},${lon},${formatDate(state.datetime, config.timeZone)}`;
-    if (this.cache.lightKey !== k) {
-      try {
-        this.cache.light = calc.light.lightPhases(lat, lon, state.datetime, config).segments;
-      } catch {
-        this.cache.light = null;
-      }
-      this.cache.lightKey = k;
-    }
-    return this.cache.light;
   },
 
   render(state, ctx) {
@@ -236,7 +202,7 @@ export default {
       nowText = `<b>${time}</b> ピンの地点は<b>建物の影</b>です（影を落としている建物の高さ 約${Math.round(h)}m）。`;
     } else if (ridgeNow) {
       nowState = 'shade';
-      nowText = `<b>${time}</b> 建物の影ではありませんが、山の影です（山の稜線パネルの計算）。`;
+      nowText = `<b>${time}</b> 建物の影ではありませんが、山の影です（山の部分の計算）。`;
     } else {
       nowState = 'sun';
       nowText = `<b>${time}</b> ピンの地点に日が当たっています。`;
@@ -259,39 +225,9 @@ export default {
     }
     $('.bd-tiltnote').hidden = !this.tilt;
 
-    // 4. 1日の日差し（日ごと）
-    //   ほかのパネルと同じ計算を使う（js/calc/shade.js が建物・日ごとに覚えておく）
+    // 4. 1日の日差しの帯は、山の部分（./ridge-part.js）に山の影と合わせて描く（0.18.1〜）
     const dayKey = `${key}|${formatDate(state.datetime, tz)}`;
-    const day = calc.shade.buildingDay(model, state.datetime, config);
-    const ridgeSpans = ridgeDay?.hidden ?? [];
-    $('.bd-legend-ridge').hidden = !ridgeSpans.length;
-    $('.bd-day').innerHTML = hintStripSvg({
-      from: day.start,
-      to: day.end,
-      rows: [
-        {
-          label: '日差し',
-          palette: 'bldg',
-          spans: [
-            ...day.sunUp.map((s) => ({ ...s, level: 'sun' })),
-            ...ridgeSpans.map((s) => ({ ...s, level: 'ridge' })),
-            ...day.spans.map((s) => ({ ...s, level: 'shade' })),
-          ],
-        },
-      ],
-      lightSegments: this.lightFor(state, ctx),
-      now: state.datetime,
-      timeZone: tz,
-      title: `${formatDate(day.start, tz, { year: false })}の日差しと建物の影`,
-    });
-    const runBtn = (h) => `<button type="button" data-time="${h.start.getTime()}">${formatTime(h.start, tz)}〜${formatTime(h.end, tz)}</button>`;
-    const sunMin = day.sunUp.reduce((s, v) => s + (v.end - v.start), 0) / 60000;
-    const shadeMin = day.spans.reduce((s, v) => s + (v.end - v.start), 0) / 60000;
-    $('.bd-runs').innerHTML = !day.sunUp.length
-      ? '<li><em>この日は日が出ません</em></li>'
-      : `<li><span>建物の影</span>${day.spans.length ? day.spans.map(runBtn).join('') : '<em>この日は、日が出ている間に建物の影に入りません</em>'}</li>${
-          ridgeSpans.length ? `<li><span>山の影</span>${ridgeSpans.map(runBtn).join('')}</li>` : ''
-        }<li><span>日が当たる</span><em>${formatDuration(Math.max(0, Math.round(sunMin - shadeMin)))}（建物の影 ${formatDuration(Math.round(shadeMin))}）</em></li>`;
+    const day = calc.shade.buildingDay(model, state.datetime, config); // 要点の1行に使う
 
     // データのこと
     const d = this.cache.data;

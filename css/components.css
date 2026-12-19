@@ -350,3 +350,10 @@
 [data-tone="dark"] .map-pick { background: #EDE8DE; color: #1C2230; }
 [data-tone="dark"] .map-pick > svg { color: #9A6212; }
 [data-tone="dark"] .map-pick__cancel { border-color: rgba(28, 34, 48, 0.4); }
+
+/* いくつかのパネルを1つにまとめたパネルの「部分」（0.18.1〜。js/core/combine-panels.js） */
+.cp-part + .cp-part { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cp-part__title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.cp-part__title svg { flex: none; color: var(--text-sub); }
+.cp-part__msg { margin: 0 0 8px; font-size: 15px; color: var(--text-sub); }
+.cp-part__msg[hidden], .cp-part__body[hidden] { display: none; }
