@@ -11,7 +11,7 @@
 //
 // 加工はしません（Open-Meteo が返した格子点の値をそのまま渡します）。海から遠いかどうかの判断は表示側（パネル）です。
 
-import { getJson, fetchedAt, forget } from './http.js';
+import { getJson, fetchedAt, forget, isSaved } from './http.js';
 
 export function marineUrl({ lat, lon }, config) {
   return marineUrlMany([{ lat, lon }], config);
@@ -115,5 +115,6 @@ export async function fetchMarine(location, config, { force = false } = {}) {
     searched, // true … まわりを探し直して見つけた格子点の値
     url: usedUrl,
     fetchedAt: new Date(fetchedAt(usedUrl) ?? Date.now()),
+    saved: isSaved(usedUrl), // オフラインのため、保存した返事（0.17.0〜）
   };
 }

@@ -70,6 +70,16 @@ const PATHS = {
   contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
   // 閉じる・消す：×
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  // 上へ・下へ（お気に入りの並べ替え。0.17.0〜）
+  moveUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  moveDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  // 書き出す：箱から上へ出る矢印 / 読み込む：箱へ入る矢印
+  exportFile: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M4.5 13.5v5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/>',
+  importFile: '<path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 13.5v5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/>',
+  // オフライン：電波の弧と斜線
+  offline: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 15.8a4.6 4.6 0 0 1 6.4 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/><path d="M4 3.5 20 20.5"/>',
+  // ホーム画面に追加：四角に＋
+  addHome: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>',
   // 削除：ごみ箱
   trash: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2"/><path d="M6.5 6.5l.9 13a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9l.9-13"/><path d="M10 10.5v6M14 10.5v6"/>',
   // 書き込み：鉛筆

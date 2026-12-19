@@ -26,6 +26,7 @@ import { createStorage } from './core/storage.js';
 import { readUrlState, clearUrlState, buildShareUrl } from './core/url-state.js';
 import { createTheme } from './ui/theme.js';
 import { createSearchBox } from './ui/search-box.js';
+import { createOffline, mountAppInfo } from './ui/offline.js';
 import { createMapPick } from './ui/map-pick.js';
 import { normalizeSubject } from './core/subject.js';
 import { normalizeTarget } from './core/target.js';
@@ -68,6 +69,8 @@ const store = createStore({
   // 建物と影パネルが読み込んだ建物 { key（地点の目印）, model, covered }。ほかのパネルが建物の影に使う（js/calc/shade.js）。保存はしない
   //   covered が false なら、その地点は PLATEAU の対応地域の外（model は null）
   buildings: null,
+  online: navigator.onLine !== false, // 電波があるか（js/ui/offline.js。0.17.0〜）
+  savedData: false, // 天気などを、オフラインのため保存した分で出しているか（js/api/http.js が知らせる）
 });
 
 // お気に入りの地点ごとに被写体の向きを覚える
@@ -144,6 +147,9 @@ const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
+// オフラインの印、端末への保存とホーム画面への追加の案内（0.17.0〜）
+createOffline({ el: document.getElementById('app'), store, config: CONFIG });
+mountAppInfo({ el: document.getElementById('credits'), config: CONFIG, toast, storage });
 createSearchBox({ el: document.getElementById('search'), store, config: CONFIG, api, toast });
 createMapPick({ el: document.getElementById('app'), store, sheet });
 if (shared.location || shared.datetime || shared.subject || shared.target) {

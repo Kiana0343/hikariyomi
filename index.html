@@ -15,6 +15,34 @@
   <meta name="apple-mobile-web-app-title" content="ヒカリヨミ">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <!-- 起動画面（iPhone のホーム画面から開いたとき。0.17.0〜）。機種の画面の大きさごとの画像。
+       作り直すときは tools/splash/make-splash.mjs（表示された行でここを差し替え） -->
+  <!-- iPhone SE（第2・3世代）・8 -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <!-- iPhone 8 Plus -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone X・XS・11 Pro -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone XR・11 -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <!-- iPhone XS Max・11 Pro Max -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 12 mini・13 mini -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1080x2340.png" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 12・13・14・16e -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 12 Pro Max・13 Pro Max・14 Plus -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 14 Pro・15・15 Pro・16 -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 14 Pro Max・15 Plus・15 Pro Max・16 Plus -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 16 Pro・17・17 Pro -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone Air -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <!-- iPhone 16 Pro Max・17 Pro Max -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 
   <!-- 表示モード（ライト・ダーク）を、画面を描く前に決める（色がちらつかないように）。
        保存場所の key "hikariyomi" は js/config.js の storage.key、判定は js/ui/theme.js と同じです -->
@@ -39,10 +67,11 @@
   <link rel="stylesheet" href="css/time-control.css">
   <link rel="stylesheet" href="css/overlays.css">
   <link rel="stylesheet" href="css/search.css">
+  <link rel="stylesheet" href="css/pwa.css">
 
   <script type="module" src="js/main.js"></script>
 
-  <!-- 新しい版を公開した直後に、新旧のファイルが混ざって読み込まれないようにする（中身は sw.js） -->
+  <!-- 新しい版を公開した直後に新旧のファイルが混ざらないようにし、電波が無いときも開けるようにする（中身は sw.js） -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

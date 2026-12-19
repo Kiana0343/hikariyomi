@@ -4,13 +4,15 @@
 //
 // - 文字を打ち終わって少し待つと（config.geocode.debounceMs）、ctx.api.geocode.search で候補を探す
 // - 候補・お気に入りを押すと、その場所を地点にする（store.location。地図はそこへ動く）
-// - お気に入りの一覧は store.favorites。ごみ箱を2回押すと消える（1回目は「削除」に変わるだけ）
+// - お気に入りの一覧は store.favorites（並べた順）。ごみ箱を2回押すと消える（1回目は「削除」に変わるだけ）
+// - 見出しの「管理」で、お気に入りの管理画面（名前・メモ・並べ替え・書き出し・読み込み。js/ui/favorites-manager.js）を開く（0.17.0〜）
 //
 // 地名や名前は利用者が入れた文字なので、HTML としてではなく文字（textContent）として画面に入れます。
 
 import { icon } from './icons.js';
 import { inverse } from '../calc/geo.js';
 import { azimuthName } from './format.js';
+import { createFavoritesManager } from './favorites-manager.js';
 
 export function createSearchBox({ el, store, config, api, toast }) {
   el.innerHTML = `
@@ -28,7 +30,10 @@ export function createSearchBox({ el, store, config, api, toast }) {
       <p class="search__status" role="status" aria-live="polite"></p>
       <ul class="search__list search__results" aria-label="検索結果"></ul>
       <section class="search__favs" aria-labelledby="search-favs-title">
-        <h2 class="search__heading" id="search-favs-title">${icon('star', 16)}お気に入り</h2>
+        <div class="search__heading-row">
+          <h2 class="search__heading" id="search-favs-title">${icon('star', 16)}お気に入り</h2>
+          <button type="button" class="search__manage">${icon('edit', 16)}管理</button>
+        </div>
         <ul class="search__list search__fav-list"></ul>
         <p class="search__empty">まだありません。地点パネルの「☆ お気に入り」で登録できます。</p>
       </section>
@@ -45,6 +50,19 @@ export function createSearchBox({ el, store, config, api, toast }) {
   const favSection = $('.search__favs');
   const favList = $('.search__fav-list');
   const favEmpty = $('.search__empty');
+
+  // お気に入りの管理画面（画面全体に重ねる）
+  const manager = createFavoritesManager({
+    el: el.parentElement ?? document.body,
+    store,
+    config,
+    toast,
+    onPick: (f) => pick({ lat: f.lat, lon: f.lon, name: f.name }, 'favorite'),
+  });
+  $('.search__manage').addEventListener('click', () => {
+    close();
+    manager.open();
+  });
 
   let timer = 0;
   let seq = 0; // 古い検索の返事が、新しい結果を上書きしないための通し番号
@@ -157,7 +175,7 @@ export function createSearchBox({ el, store, config, api, toast }) {
 
   // ===== お気に入りの一覧 =====
   function renderFavorites() {
-    const favs = [...store.get().favorites].reverse(); // 新しく登録した順
+    const favs = store.get().favorites; // 並べた順（新しく登録したものは上。管理画面で並べ替えられる）
     favList.replaceChildren();
     favEmpty.hidden = favs.length > 0;
     for (const f of favs) {
@@ -215,5 +233,5 @@ export function createSearchBox({ el, store, config, api, toast }) {
     return li;
   }
 
-  return { open, close };
+  return { open, close, manageFavorites: () => manager.open() };
 }

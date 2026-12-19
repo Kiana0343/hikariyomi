@@ -89,12 +89,13 @@ export default {
       const fav = findFavorite(favorites, loc);
       if (fav) {
         this.removed = fav;
+        this.removedAt = favorites.indexOf(fav);
         ctx.store.set({ favorites: favorites.filter((f) => f.id !== fav.id) });
         ctx.toast(`「${fav.name}」をお気に入りから外しました（もう一度押すと戻せます）`, 4000);
         return;
       }
       if (favorites.length >= ctx.config.storage.maxFavorites) {
-        ctx.toast(`お気に入りは${ctx.config.storage.maxFavorites}件までです。検索欄の一覧から、要らないものを消してください`, 5000);
+        ctx.toast(`お気に入りは${ctx.config.storage.maxFavorites}件までです。検索欄のお気に入りの「管理」から、要らないものを消してください`, 5000);
         return;
       }
       // 消した直後に入れ直したときは、元のお気に入り（名前・メモ）を戻す。向きは今の向き
@@ -102,8 +103,11 @@ export default {
       const added =
         restored ??
         newFavorite({ lat: loc.lat, lon: loc.lon, name: loc.name || `地点 ${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`, subject: ctx.store.get().subject });
+      // 一覧のいちばん上に入れる（消した直後に入れ直したときは、元の位置へ）
+      const list = [...favorites];
+      list.splice(restored ? Math.min(this.removedAt ?? 0, list.length) : 0, 0, added);
       this.removed = null;
-      ctx.store.set({ favorites: [...favorites, added] });
+      ctx.store.set({ favorites: list });
       ctx.toast(`お気に入りに入れました：${added.name}`);
     });
 

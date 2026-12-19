@@ -7,6 +7,11 @@
 //       - timeoutSec 秒で返事がなければあきらめる
 //     失敗したときは ApiError を投げる。message は画面にそのまま出せる日本語
 //
+//   オフラインのとき（0.17.0〜）：電波が無いと、サービスワーカー（sw.js）が最後に保存した返事を出し、
+//   保存した時刻（x-hy-saved-at・Content-Type の hy-saved-at）を付けます。そのときは fetchedAt がその時刻になり、
+//   window に 'hikariyomi:saved-data' を知らせます（オフラインの印。js/ui/offline-badge.js）。
+//   保存した返事は1分だけ覚えておき、その後はまた通信を試します（電波が戻ったら最新に）。
+//
 // 計算や表示はしません。
 
 export class ApiError extends Error {
@@ -18,12 +23,14 @@ export class ApiError extends Error {
   }
 }
 
-const cache = new Map(); // url → { at: 取得した時刻(ms), data }
+const cache = new Map(); // url → { until: この時刻(ms)まで使う, at: 取得した時刻(ms), saved: 保存した返事か, data }
+const SAVED_HEADER = 'x-hy-saved-at';
+const SAVED_KEEP_MS = 60000;
 const inflight = new Map(); // url → Promise
 
 export function getJson(url, { cacheMin = 0, timeoutSec = 15 } = {}) {
   const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < cacheMin * 60000) return Promise.resolve(hit.data);
+  if (hit && Date.now() < Math.min(hit.until, hit.saved ? Infinity : hit.at + cacheMin * 60000)) return Promise.resolve(hit.data);
   if (inflight.has(url)) return inflight.get(url);
 
   const job = (async () => {
@@ -58,7 +65,11 @@ export function getJson(url, { cacheMin = 0, timeoutSec = 15 } = {}) {
       throw new ApiError(msg, { status: res.status });
     }
     if (body == null) throw new ApiError('受け取ったデータを読めませんでした。');
-    cache.set(url, { at: Date.now(), data: body });
+    // 保存した返事の印：x-hy-saved-at か、Content-Type の「;hy-saved-at=時刻」（外のサービスの返事では独自の見出しが隠れるため）
+    const savedAt = Number(res.headers.get(SAVED_HEADER)) || Number(/hy-saved-at=(\d+)/.exec(res.headers.get('content-type') ?? '')?.[1]) || null;
+    const now = Date.now();
+    cache.set(url, { until: savedAt ? now + SAVED_KEEP_MS : Infinity, at: savedAt ?? now, saved: Boolean(savedAt), data: body });
+    if (savedAt && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('hikariyomi:saved-data', { detail: { url, savedAt } }));
     return body;
   })();
 
@@ -70,9 +81,14 @@ export function getJson(url, { cacheMin = 0, timeoutSec = 15 } = {}) {
   return job;
 }
 
-// いつ取得したデータか（キャッシュに残っていれば取得時刻、なければ null）
+// いつ取得したデータか（キャッシュに残っていれば取得時刻、なければ null）。オフラインで保存した返事なら、保存した時刻
 export function fetchedAt(url) {
   return cache.get(url)?.at ?? null;
+}
+
+// オフラインのため、保存した返事を使っているか
+export function isSaved(url) {
+  return Boolean(cache.get(url)?.saved);
 }
 
 // キャッシュを捨てる（「取り直す」ボタン用）

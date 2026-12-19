@@ -169,6 +169,7 @@ export default {
         if (token !== this.token) return;
         this.data = data;
         this.dataKey = key;
+        this.loadedAt = Date.now();
         this.view.tableKey = null; // 表を作り直す
       })
       .catch((err) => {
@@ -186,7 +187,9 @@ export default {
   update(state, ctx) {
     const key = this.locKey(state.location, ctx.config);
     const maxAge = ctx.config.weather.cacheMin * MIN;
-    const fresh = this.data && this.dataKey === key && Date.now() - this.data.fetchedAt.getTime() < maxAge;
+    // オフラインで保存した予報（data.saved。0.17.0〜）は、1分たったら取り直しを試す
+    const fresh =
+      this.data && this.dataKey === key && (this.data.saved ? Date.now() - this.loadedAt < MIN : Date.now() - this.data.fetchedAt.getTime() < maxAge);
     const recentError = this.error && this.error.key === key && Date.now() - this.error.at < RETRY_AFTER_ERROR_MS;
     if (!fresh && this.loadingKey !== key && !recentError) {
       this.load(state.location, ctx);
@@ -211,7 +214,9 @@ export default {
     $('.wx-fetched__text').textContent = loading
       ? '天気を取得しています…'
       : data
-        ? `${formatShortDateTime(data.fetchedAt, config.timeZone)} に取得（${config.weather.cacheMin}分ごとに取り直します）。`
+        ? data.saved
+          ? `通信できないため、${formatShortDateTime(data.fetchedAt, config.timeZone)} に取得した予報を表示しています。`
+          : `${formatShortDateTime(data.fetchedAt, config.timeZone)} に取得（${config.weather.cacheMin}分ごとに取り直します）。`
         : '';
     $('.wx-fetched').hidden = !data && !loading && !err;
 
