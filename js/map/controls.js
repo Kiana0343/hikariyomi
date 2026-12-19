@@ -1,4 +1,4 @@
-// 地図の右上に置く自作ボタン（背景地図の切り替え・表示モード・現在地）。
+// 地図の右上に置く自作ボタン（背景地図の切り替え・表示モード・現在地・真上から／立体の切り替え）。
 // MapLibre の「コントロール」の形（onAdd / onRemove）で作ります。
 
 import { icon } from '../ui/icons.js';
@@ -154,5 +154,44 @@ export class LocateControl {
 
   onRemove() {
     this.group.remove();
+  }
+}
+
+// 真上から／立体（0.18.2〜）：押すたびに、地図を傾けて立体で見る・真上からに戻す を切り替える。
+//   状態は store の mapTilt（端末に覚える）。建物と影の立体は、山と建物の影パネルで建物を読み込んだときに出る
+export class TiltControl {
+  constructor({ store, toast }) {
+    this.store = store;
+    this.toast = toast;
+  }
+
+  onAdd() {
+    const group = document.createElement('div');
+    group.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+    group.innerHTML = '<button type="button" class="map-btn map-btn--tilt"></button>';
+    const button = group.querySelector('button');
+    const render = (tilt) => {
+      // ボタンの絵は「押すとこうなる」方：真上からのときは立体の絵、立体のときは真上からの絵
+      button.innerHTML = icon(tilt ? 'topView' : 'tilt', 22);
+      button.setAttribute('aria-pressed', String(tilt));
+      button.setAttribute('aria-label', tilt ? '地図を真上からに戻す' : '地図を傾けて立体で見る');
+      button.title = tilt ? '真上から' : '立体で見る';
+    };
+    render(this.store.get().mapTilt);
+    button.addEventListener('click', () => {
+      const next = !this.store.get().mapTilt;
+      this.store.set({ mapTilt: next });
+      if (next) this.toast?.('地図を傾けました。2本の指で上下になぞると傾きを変えられます。もう一度押すと真上からに戻ります', 4000);
+    });
+    this.unsubscribe = this.store.subscribe((state, prev) => {
+      if (state.mapTilt !== prev.mapTilt) render(state.mapTilt);
+    });
+    this.group = group;
+    return group;
+  }
+
+  onRemove() {
+    this.unsubscribe?.();
+    this.group?.remove();
   }
 }

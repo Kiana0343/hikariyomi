@@ -5,11 +5,11 @@
 //   - store の地点・背景地図が変わったら、ピンと背景地図を更新する
 //   - 地図のタップ以外（検索・お気に入り・現在地・共有URL）で地点が変わったら、その場所へ地図を動かす
 //   - 地図の見た目（mapAppearance：ダークで「地図も暗くする」のとき dark）が変わったら、背景地図の明るさ・色を変える
-//   - setPitch(度)：地図を傾ける（建物と影パネルの「立体で見る」）。傾けている間だけ、2本指の上下で傾きを変えられる。
-//     北が上のまま（回転はしない）。0 で真上からに戻す
+//   - 真上から／立体（0.18.2〜）：store の mapTilt が true の間は地図を config.mapTiltDeg 度傾ける（右上のボタンで切り替え）。
+//     傾けている間だけ、2本指の上下で傾きを変えられる。北が上のまま（回転はしない）。指で真上近くまで戻したら mapTilt も false にする
 
 import { buildStyle, setBasemap, setBasemapAppearance } from './basemaps.js';
-import { BasemapControl, LocateControl, ThemeControl } from './controls.js';
+import { BasemapControl, LocateControl, ThemeControl, TiltControl } from './controls.js';
 import { pinSvg } from '../ui/icons.js';
 import { changed } from '../core/store.js';
 
@@ -57,6 +57,7 @@ export async function createMapView({ container, config, store, toast, coveredHe
     'top-right',
   );
   map.addControl(new ThemeControl({ config, store }), 'top-right');
+  map.addControl(new TiltControl({ store, toast }), 'top-right');
   map.addControl(new ml.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   // ピン（地点が決まるまでは置かない）
@@ -96,7 +97,22 @@ export async function createMapView({ container, config, store, toast, coveredHe
     if (changed(state, prev, 'mapAppearance') && prev) {
       setBasemapAppearance(map, config, state.mapAppearance);
     }
+    if (changed(state, prev, 'mapTilt')) setPitch(state.mapTilt ? config.mapTiltDeg : 0, Boolean(prev));
   };
+  // 傾ける・真上からに戻す（animate が false なら、すぐその角度にする）
+  function setPitch(deg, animate = true) {
+    const p = Math.max(0, Math.min(60, Number(deg) || 0));
+    if (p > 0) map.touchPitch.enable();
+    else map.touchPitch.disable();
+    if (Math.abs(map.getPitch() - p) <= 0.5) return;
+    if (animate) map.easeTo({ pitch: p, bearing: 0, duration: 600 });
+    else map.jumpTo({ pitch: p, bearing: 0 });
+  }
+  // 指で真上近くまで戻したら、ボタンも「真上から」に
+  map.on('pitchend', () => {
+    if (store.get().mapTilt && map.getPitch() < 3) store.set({ mapTilt: false });
+  });
+
   store.subscribe(apply);
   apply(store.get(), null);
 
@@ -108,12 +124,5 @@ export async function createMapView({ container, config, store, toast, coveredHe
     });
   }
 
-  const setPitch = (deg) => {
-    const p = Math.max(0, Math.min(60, Number(deg) || 0));
-    if (p > 0) map.touchPitch.enable();
-    else map.touchPitch.disable();
-    if (Math.abs(map.getPitch() - p) > 0.5) map.easeTo({ pitch: p, bearing: 0, duration: 600 });
-  };
-
-  return { map, ml, setPitch };
+  return { map, ml };
 }
