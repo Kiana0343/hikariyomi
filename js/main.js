@@ -2,7 +2,7 @@
 //   1. 設定（config.js）の色を CSS 変数に書き出す
 //   2. 状態の入れ物（store）を作る。共有 URL の項目 → 端末に保存した内容 → 既定値 の順に使う（被写体の向きも）
 //      表示モード（ライト・ダーク）をすぐに反映し、変わった内容は端末に保存する
-//   3. 下からのシート・時刻バー・検索欄・「地図で選ぶ」の案内を準備し、パネルを登録する
+//   3. 下からのシート・時刻バー・検索欄・「地図で選ぶ」の案内を準備し、パネルを登録する（パネルの畳む・開くも保存する）
 //   4. 天文計算のライブラリを読み込み始める（終わったらパネルとスライダーの色帯を描き直す）
 //   5. 地図を準備し、パネルが線を描く窓口（overlays）をつなぐ
 //   6. 「今の時刻」を1分ごとに進める（時刻バーで日時を選んでいる間は止める）
@@ -40,6 +40,7 @@ const storage = createStorage(CONFIG);
 const saved = storage.load(); // 端末に保存したお気に入り・設定・前回の地点
 const shared = readUrlState(window.location.search, CONFIG); // 共有 URL の項目（?lat=…&lon=…&t=…）
 clearUrlState(CONFIG);
+const isPlainObject = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const isTheme = (id) => CONFIG.theme.options.some((o) => o.id === id);
 const lastLocation = saved.last ? { lat: saved.last.lat, lon: saved.last.lon, source: 'last', ...(saved.last.name ? { name: saved.last.name } : {}) } : null;
 
@@ -56,6 +57,8 @@ const store = createStore({
   // 被写体の向き { mode: 'face'|'line', az }（js/core/subject.js）。決めていなければ null。
   //   共有 URL → 地点がお気に入りならその向き → 最後に決めた向き の順
   subject: shared.subject ?? favoriteSubject(saved.favorites, shared.location ?? lastLocation) ?? normalizeSubject(saved.settings.subject),
+  // パネルの畳む・開く { パネルの id: true（開く）/ false（畳む） }。書いていないパネルは config.panels.defaultOpen に従う
+  panelsOpen: isPlainObject(saved.settings.panelsOpen) ? saved.settings.panelsOpen : {},
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
 });
 
@@ -68,8 +71,23 @@ createTheme({ store, config: CONFIG });
 // 変わった内容を端末に保存する
 store.subscribe((state, prev) => {
   if (state.favorites !== prev.favorites) storage.save({ favorites: state.favorites });
-  if (state.theme !== prev.theme || state.basemap !== prev.basemap || state.darkMap !== prev.darkMap || state.subject !== prev.subject) {
-    storage.save({ settings: { ...storage.load().settings, theme: state.theme, basemap: state.basemap, darkMap: state.darkMap, subject: state.subject } });
+  if (
+    state.theme !== prev.theme ||
+    state.basemap !== prev.basemap ||
+    state.darkMap !== prev.darkMap ||
+    state.subject !== prev.subject ||
+    state.panelsOpen !== prev.panelsOpen
+  ) {
+    storage.save({
+      settings: {
+        ...storage.load().settings,
+        theme: state.theme,
+        basemap: state.basemap,
+        darkMap: state.darkMap,
+        subject: state.subject,
+        panelsOpen: state.panelsOpen,
+      },
+    });
   }
   if (state.location !== prev.location && state.location) {
     const { lat, lon, name } = state.location;

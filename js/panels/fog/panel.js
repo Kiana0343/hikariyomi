@@ -167,6 +167,7 @@ export default {
           ? '上空の気温・湿度を取得しています…'
           : err.message
         : 'この日時の計算値はありません（値があるのは昨日から10日ほど先まで）。';
+      ctx.setSummary?.(!pd ? (prof.loading || !err ? '取得しています…' : '取得できませんでした') : 'この日時の計算値はありません');
       return;
     }
     status.hidden = true;
@@ -196,6 +197,10 @@ export default {
     $('.fg-when').textContent = `${otherDay ? `${formatDate(cur.time, tz, { year: false })} ` : ''}${formatTime(cur.time, tz)} の計算値から${
       cur.sea?.position && POSITION_TEXT[cur.sea.position] ? `：${POSITION_TEXT[cur.sea.position]}` : ''
     }`;
+    // 畳んだときの要点：雲海と霧の段階（雲海が見込めるときは琥珀色）
+    ctx.setSummary?.(KINDS.map((k) => `${k.title} ${cur[k.key]?.level.label ?? '—'}`).join('・'), {
+      tone: ['high', 'good'].includes(cur.sea?.level.key) ? 'good' : null,
+    });
     for (const k of KINDS) {
       const sec = this.$(`.fg-item[data-kind="${k.key}"]`);
       const res = cur[k.key];
