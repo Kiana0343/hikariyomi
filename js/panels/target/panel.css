@@ -91,3 +91,50 @@
 .tg-site { margin-top: 8px; }
 .tg-foot { margin-top: 10px; }
 .tg-foot a { color: inherit; }
+
+/* 太陽・月が被写体に重なる日（ダイヤモンド・パール） */
+.tg-al-status { margin: 4px 0 6px; font-size: 13px; color: var(--text-sub); line-height: 1.6; }
+.tg-al-warn { margin: 4px 0 8px; padding: 6px 10px; border-left: 4px solid var(--sl-hidden); background: var(--surface-2); font-size: 13px; line-height: 1.6; }
+.tg-al-warn[hidden], .tg-al-more[hidden], .tg-al-again[hidden] { display: none; }
+.tg-al-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.tg-al-none { font-size: 13px; color: var(--text-sub); }
+.tg-al-item {
+  display: grid;
+  grid-template-columns: 1.4em 22px 1fr;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tg-al-item--sun { box-shadow: inset 4px 0 0 var(--sl-sight); }
+.tg-al-item--moon { box-shadow: inset 4px 0 0 var(--moon-line); }
+.tg-al-item.is-near { opacity: 0.8; }
+.tg-al-item.is-now { border-color: var(--c-ink); }
+[data-tone="dark"] .tg-al-item.is-now { border-color: var(--text); }
+.tg-al-mark { font-size: 16px; font-weight: 700; text-align: center; color: var(--accent-text); }
+.tg-al-item--moon .tg-al-mark { color: var(--moon-line); }
+.tg-al-icon { display: flex; align-items: center; justify-content: center; color: var(--accent-text); }
+.tg-al-icon .fig-moon { display: block; }
+.tg-al-main { display: flex; flex-direction: column; min-width: 0; line-height: 1.45; }
+.tg-al-main b { font-family: var(--font-num); font-size: 14px; font-variant-numeric: tabular-nums; }
+.tg-al-main span { font-size: 13px; }
+.tg-al-main small { font-size: 12px; color: var(--text-sub); }
+.tg-al-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.tg-al-more {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tg-al-again { min-height: 38px; font-size: 13px; }
