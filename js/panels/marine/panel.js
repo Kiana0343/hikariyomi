@@ -3,7 +3,8 @@
 //   - 表示中の時刻：潮位（平均海面から）と上げ潮・下げ潮、次の満潮・干潮、潮名（旧暦の日付から）
 //   - 波：高さと呼び方（WMO の海面状態の区分）、周期・来る向き（小さなコンパスの図）、風浪とうねりの内訳、海面水温
 //   - 1日の図：潮位の曲線（満潮・干潮の時刻）、波の高さの棒と向きの矢印、光の色帯（押すとその時刻へ）
-//   - この先の日ごとの潮名・満潮・干潮・波のいちばん高い値（押すとその時刻へ）
+//   - けあらし・水鏡の目安（0.19.0〜。./scene-section.js）：けあらしの出やすさ、水鏡の時間帯、1日の帯
+//   - この先の日ごとの潮名・満潮・干潮・波のいちばん高い値・水鏡の時間帯（押すとその時刻へ）
 //   - 地点から海の格子点が遠い（config.marine.maxGridKm より遠い）ときは「海から離れた地点」とだけ出す
 //
 // 通信は ctx.api.marine（Open-Meteo Marine）、計算は ctx.calc.marine（js/calc/marine.js）、図は js/ui/marine-figure.js。
@@ -15,6 +16,7 @@ import { timeAtClick } from '../../ui/hint-strip.js';
 import { escapeHtml, azimuthName } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
 import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
+import { createSceneSection, sceneMore, GRADE } from './scene-section.js';
 import { dayRange, formatDate, formatTime, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const DAY = 86400000;
@@ -28,7 +30,7 @@ const cm = (v) => `${Math.round(Math.abs(v) * 100)}cm`;
 
 export default {
   id: 'marine',
-  title: '海辺（潮位・波）',
+  title: '海辺（潮・波・けあらし・水鏡）',
   icon: 'wave',
   order: 18.95,
   css: true,
@@ -73,6 +75,8 @@ export default {
         </figure>
         <ul class="mr-extremes"></ul>
 
+        <div class="ms-slot"></div>
+
         <h3 class="sub">この先の潮と波</h3>
         <div class="mr-outlook-wrap" tabindex="0" aria-label="この先の潮と波の一覧（横にスクロールできます）"><table class="mr-outlook"></table></div>
       </div>
@@ -89,9 +93,9 @@ export default {
             '波の高さは<b>有義波高</b>（高いほうから3分の1の平均）。ときどき2倍近い波が来る',
             '呼び方は WMO（世界気象機関）の海面状態の区分',
             '<b>うねり</b>は遠くの台風や低気圧から来る波。風が弱くても磯や堤防に大きな波が打ち寄せることがある',
-          ])}<h4>注意</h4>${bullets([escapeHtml(config.marine.notice)])}
+          ])}<h4>けあらしの決め方</h4>${bullets(sceneMore(config).kearashi)}<h4>水鏡の決め方</h4>${bullets(sceneMore(config).mirror)}<h4>注意</h4>${bullets([escapeHtml(config.marine.notice)])}
           <p class="note">${config.marine.officialLinks.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`).join('　')}</p>`,
-          { title: 'くわしく（潮位・波の見かた・注意）' },
+          { title: 'くわしく（潮位・波・けあらし・水鏡の見かた）' },
         )}
         </div>
         <p class="note mr-fetched"></p>
@@ -107,6 +111,9 @@ export default {
     this.cache = { lightKey: null, light: null, extKey: null, ext: [], outlookKey: null };
     const rerender = () => this.render(ctx.store.get(), ctx);
     this.sea = createLoader({ fetch: (loc, o) => ctx.api.marine.hourly(loc, o), maxAgeMin: config.marine.cacheMin, onChange: rerender });
+    this.scene = createSceneSection();
+    this.scene.mount(this.$('.ms-slot'), ctx);
+    this.scene.onData = rerender;
 
     const jump = (t) => ctx.store.set({ datetime: t, followNow: false });
     this.$('.mr-day').addEventListener('click', (e) => {
@@ -263,13 +270,17 @@ export default {
     if (sh != null) parts.push(`うねり ${m1(sh)}${sh >= 0.1 && sd != null ? `（${azimuthName(sd)}から${sp != null ? `・${Math.round(sp)}秒` : ''}）` : ''}`);
     $('.mr-wave__parts').textContent = parts.join('　');
 
-    // 畳んだときの要点：上げ潮・下げ潮と次の満潮・干潮、潮名、波の高さ（波がやや高い以上は注意の色）
+    // ---- けあらし・水鏡（./scene-section.js）。要点に足す文が返る
+    const sceneSummary = this.scene.render(state, ctx, { data, ext, light: this.lightFor(state, ctx) });
+
+    // 畳んだときの要点：上げ潮・下げ潮と次の満潮・干潮、潮名、波の高さ（波がやや高い以上は注意の色）、けあらし・水鏡（見込みがあるときだけ）
     ctx.setSummary?.(
       [
         trend && level != null ? TREND[trend.kind] : null,
         next ? `次の${next.kind === 'high' ? '満潮' : '干潮'} ${sameDayText(next.time, now, tz)}${formatTime(next.time, tz)}` : null,
         tn?.name ?? null,
         wh != null ? `波 ${m1(wh)}` : null,
+        ...sceneSummary,
       ].filter(Boolean).join('・') || null,
       { tone: wl?.tone === 3 ? 'warn' : null },
     );
@@ -314,7 +325,8 @@ export default {
     const tz = config.timeZone;
     const selected = dayRange(state.datetime, tz).start.getTime();
     const today = dayRange(new Date(), tz).start;
-    const key = `${data.url},${data.fetchedAt.getTime()},${today.getTime()},${selected},${calc.isReady()}`;
+    const chances = this.scene.chancesFor(state, ctx, data, ext);
+    const key = `${data.url},${data.fetchedAt.getTime()},${today.getTime()},${selected},${calc.isReady()},${chances.length},${this.scene.cache.cKey}`;
     if (this.cache.outlookKey === key) return;
     this.cache.outlookKey = key;
     const last = data.times[data.times.length - 1];
@@ -334,6 +346,7 @@ export default {
         highs: ext.filter((x) => x.kind === 'high' && x.time >= s && x.time < e),
         lows: ext.filter((x) => x.kind === 'low' && x.time >= s && x.time < e),
         wave,
+        mirror: chances.filter((x) => x.sunTime >= s && x.sunTime < e),
       });
     }
     const sel = (c) => (c.start.getTime() === selected ? ' class="is-sel"' : '');
@@ -352,6 +365,7 @@ export default {
       ${row('潮', (c) => (c.name?.name ? `<span class="mr-badge" data-name="${c.name.name}">${c.name.name}</span>` : '—'))}
       ${row('満潮', (c) => times(c.highs))}
       ${row('干潮', (c) => times(c.lows))}
+      ${row('水鏡<small>朝・夕</small>', (c) => (c.mirror.length ? c.mirror.map((x) => `<button type="button" data-time="${x.sunTime.getTime()}" data-grade="${x.grade}">${GRADE[x.grade].mark}${x.kind === 'morning' ? '朝' : '夕'}</button>`).join('') : '—'))}
       ${row('波<small>6〜18時の最大</small>', (c) => (c.wave ? `<span class="mr-owave" data-tone="${calc.marine.waveLevel(c.wave.h, config).tone}">${m1(c.wave.h)}</span>` : '—'))}
     </tbody>`;
   },
