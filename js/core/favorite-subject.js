@@ -5,16 +5,12 @@
 //   - お気に入りに入れるときは、その時の向きも一緒に入れる（js/panels/location/panel.js）
 // お気に入りでない地点では、今までどおり最後に決めた向きをそのまま使います。
 //
-// お気に入りの形：{ id, name, memo, lat, lon, createdAt, subject?: { mode, az } | null }
+// お気に入りの形：{ id, name, memo, lat, lon, createdAt, subject?: { mode, az, side?, head?, up? } | null }（形は js/core/subject.js）
 
 import { findFavorite } from './storage.js';
-import { normalizeSubject } from './subject.js';
+import { normalizeSubject, sameSubject } from './subject.js';
 
-export function sameSubject(a, b) {
-  const x = normalizeSubject(a);
-  const y = normalizeSubject(b);
-  return x === y || (Boolean(x) && Boolean(y) && x.mode === y.mode && x.az === y.az);
-}
+export { sameSubject };
 
 // 地点 loc がお気に入りで、向きを覚えていれば、その向き（なければ null）
 export function favoriteSubject(favorites, loc) {

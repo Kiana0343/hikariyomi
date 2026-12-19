@@ -441,6 +441,8 @@
 .as-facade { stroke: var(--c-red); stroke-width: 3.5; stroke-linecap: round; }
 .as-rail { stroke: var(--text); stroke-width: 1.6; }
 .as-tie { stroke: var(--text-sub); stroke-width: 1.4; }
+.as-train { fill: var(--surface); stroke: var(--text); stroke-width: 1.4; stroke-linejoin: round; }
+.as-train-front { stroke: var(--c-red); stroke-width: 2.4; stroke-linecap: round; }
 .as-arrow { stroke: var(--c-red); stroke-width: 1.6; stroke-dasharray: 3 2.5; }
 .as-camera rect { fill: var(--text); }
 .as-camera.is-other { opacity: 0.35; }

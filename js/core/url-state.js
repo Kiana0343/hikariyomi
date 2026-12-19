@@ -9,7 +9,7 @@
 //
 // 項目名は js/config.js の urlParams、日時は config.timeZone（日本時間）で書きます。例：
 //   ?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山&dir=200
-//   dir は被写体の向き（面なら正面の向き 200、線なら線の向き L45。読み書きは js/core/subject.js）
+//   dir は被写体の向き（面なら正面の向き 200、線なら L45s135h45u45＝線の向き・立ち位置・進行方向・上り。読み書きは js/core/subject.js）
 
 import { zonedDate, zonedParts } from './time.js';
 import { readSubject, writeSubject } from './subject.js';
