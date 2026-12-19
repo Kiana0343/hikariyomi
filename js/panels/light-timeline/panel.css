@@ -67,3 +67,20 @@
 /* 表示中の時刻を含む区分 */
 .lt-list li.is-current button { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--c-red); }
 .lt-list li.is-current .lt-list__name { font-weight: 700; }
+
+/* 山の影の説明と「山の影も入れる」ボタン（0.13.1〜） */
+.lt-shade { margin: -4px 0 8px; }
+.lt-shade .sw { vertical-align: -1px; margin-right: 2px; }
+.lt-shade__btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  margin: 0 6px;
+}
+.lt-shade small { color: var(--text-sub); }

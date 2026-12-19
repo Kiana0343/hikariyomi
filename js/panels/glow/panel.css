@@ -2,7 +2,8 @@
 
 .gl-status { margin: 0 0 8px; font-size: 15px; color: var(--text-sub); }
 .gl-status.is-error { color: var(--c-red); }
-.gl-main[hidden], .gl-status[hidden], .gl-event__body[hidden], .gl-event__none[hidden] { display: none; }
+.gl-main[hidden], .gl-status[hidden], .gl-event__body[hidden], .gl-event__none[hidden], .gl-event__ridge[hidden] { display: none; }
+.gl-event__ridge { margin: 2px 0 6px; padding-left: 8px; border-left: 3px solid var(--rg-land-top); }
 
 /* 朝・夕のそれぞれ。カードにはせず、細い線で区切る */
 .gl-event + .gl-event { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }

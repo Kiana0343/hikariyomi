@@ -102,6 +102,7 @@ export default {
       <div class="rg-foot">
         <p class="note map-key"><i class="map-key__line is-ridge"></i>このパネルを開いている間、地図の茶色の線で、地平線を作っている山（稜線）の位置を示します。</p>
         <p class="note">稜線は、地点から 0.5° ごとの方向に ${Math.round(config.horizon.bands[config.horizon.bands.length - 1].toM / 1000)}km 先まで地形を調べ、いちばん高く見える角度を取ったものです。遠くの地形ほど地球の丸みで低く見える分と、光の曲がりで少し持ち上がって見える分を入れています。日の出・日の入りは太陽の上の縁、月の出・月の入りは月の中心が稜線に重なる時刻です（国立天文台の暦と同じ決め方）。</p>
+        <p class="note">ここで計算した山の影は、光の色帯（帯の斜線）・被写体の向きと光（「山の影」の時間帯）・朝焼け・夕焼け（稜線から日が出る時刻）のパネルにも出ます。</p>
         <p class="note">${escapeHtml(config.horizon.notice)}</p>
         <p class="note">標高：<a href="https://maps.gsi.go.jp/development/ichiran.html#dem" target="_blank" rel="noopener">国土地理院 標高タイル</a>（基盤地図情報 数値標高モデル）</p>
       </div>`;
@@ -250,6 +251,9 @@ export default {
         dayKey: null,
       };
       this.scrollKey = null;
+      // ほかのパネル（光の色帯・被写体の向き・朝焼け）も山の影を使えるように、store に入れる（描き直しの途中で書かないよう、あとで）
+      const shared = { key, profile };
+      queueMicrotask(() => ctx.store.set({ horizon: shared }));
     }
     const { profile } = this.cache;
 

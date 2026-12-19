@@ -12,6 +12,13 @@
 //     … その日の太陽・月が、山の上に見えている時間帯・山に隠れている時間帯と、実際の出・入り
 //   stateAt(profile, body, date, config) … その瞬間に見えているか（天体の高さ・稜線の高さ）
 //
+// ほかのパネル（光の色帯・被写体の向き・朝焼け）で山の影を使うとき（0.13.1〜）
+//   profileKey({ lat, lon })            … 稜線を覚えておく地点の目印（約10m に丸めた座標）
+//   shadeFor(state, config)             … 山の稜線パネルが計算済みなら、表示中の日の太陽（bodyDay の結果）。無ければ null
+//       山の稜線パネルが store の horizon に { key, profile } を入れる。標高の読み込みは、そのパネルを開いたときだけ
+//   inSpans(spans, time)                … その時刻が時間帯の一覧 [{ start, end }] のどれかに入っているか
+//   splitRuns(runs, hidden, extra)      … 時間帯の一覧から、山に隠れている部分を切り出して { ...extra } に置き換える
+//
 // 見え方の決め方
 //   - 地形の見かけの角度 = atan((地形の高さ − 目の高さ − 地球の丸みで下がる分) / 距離)
 //     地球の丸みで下がる分は 距離² ÷ (2 × 地球の半径) × (1 − k)。k は地上の景色の光の曲がり（config.horizon.refractionK）
@@ -35,6 +42,55 @@ const norm = (a) => ((a % 360) + 360) % 360;
 function mercator(lat, lon) {
   const rad = lat * RAD;
   return { mx: (lon + 180) / 360, my: (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 };
+}
+
+// ===== ほかのパネルと分け合う =====
+
+export function profileKey(loc) {
+  return loc ? `${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}` : null;
+}
+
+// 稜線ごと・日ごとの太陽の計算を覚えておく（いくつものパネルが同じものを使うため）
+const sunMemo = new WeakMap();
+export function shadeFor(state, config) {
+  const h = state.horizon;
+  if (!h?.profile || !state.location || h.key !== profileKey(state.location)) return null;
+  const { start } = dayRange(state.datetime, config.timeZone);
+  let byDay = sunMemo.get(h.profile);
+  if (!byDay) sunMemo.set(h.profile, (byDay = new Map()));
+  const k = start.getTime();
+  if (!byDay.has(k)) {
+    if (byDay.size > 8) byDay.clear();
+    byDay.set(k, bodyDay(h.profile, 'sun', state.datetime, config));
+  }
+  return byDay.get(k);
+}
+
+export function inSpans(spans, time) {
+  return Boolean(spans?.some((s) => time >= s.start && time < s.end));
+}
+
+export function splitRuns(runs, hidden, extra) {
+  if (!hidden?.length) return runs;
+  const out = [];
+  for (const r of runs) {
+    let pieces = [{ ...r }];
+    for (const h of hidden) {
+      const next = [];
+      for (const p of pieces) {
+        if (p.shade || h.end <= p.start || h.start >= p.end) {
+          next.push(p);
+          continue;
+        }
+        if (h.start > p.start) next.push({ ...p, end: h.start });
+        next.push({ ...p, ...extra, start: h.start > p.start ? h.start : p.start, end: h.end < p.end ? h.end : p.end, shade: true });
+        if (h.end < p.end) next.push({ ...p, start: h.end });
+      }
+      pieces = next;
+    }
+    out.push(...pieces);
+  }
+  return out;
 }
 
 // ===== 稜線 =====

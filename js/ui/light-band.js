@@ -10,6 +10,7 @@
 //       now      … 表示中の時刻の印（範囲の外なら出さない）
 //       markers  … 帯の上に出す印 [{ time, label }]（日の出・日の入りなど）
 //       ticks    … 帯の下の目盛り：'hours'（3時間ごとの時刻）か 'edges'（区分の境目の時刻）
+//       shade    … 山の影（日は出ているのに地点が山に隠れる）の時間帯 [{ start, end }]。帯の下の方に斜線で重ねる（0.13.1〜）
 //
 // 色は css/figures.css の --band-… を使います（太陽パネルの高度グラフの帯と同じ色）。
 
@@ -44,7 +45,7 @@ const W = 340;
 const BAND_TOP = 22;
 const BAND_H = 30;
 
-export function lightBandSvg({ segments, from, to, timeZone, now = null, markers = [], ticks = 'hours', title = '光の色帯' }) {
+export function lightBandSvg({ segments, from, to, timeZone, now = null, markers = [], ticks = 'hours', shade = [], title = '光の色帯' }) {
   const span = to - from;
   const x = (t) => ((t - from) / span) * W;
   const clampX = (t) => Math.max(0, Math.min(W, x(t)));
@@ -63,6 +64,17 @@ export function lightBandSvg({ segments, from, to, timeZone, now = null, markers
     const w = x1 - x0;
     if (w >= st.short.length * 10 + 8) {
       out.push(`<text class="lb-seg-label k-${s.key}" x="${f((x0 + x1) / 2)}" y="${BAND_TOP + BAND_H / 2}" text-anchor="middle" dominant-baseline="central">${st.short}</text>`);
+    }
+  }
+  // 山の影：帯の下半分を斜線で覆う
+  const shadeIn = (shade ?? []).filter((s) => s.end > from && s.start < to);
+  if (shadeIn.length) {
+    const pid = `lb-hatch-${Math.random().toString(36).slice(2, 8)}`;
+    out.push(`<defs><pattern id="${pid}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="lb-shade-bg" width="5" height="5"/><line class="lb-shade-line" x1="0" y1="0" x2="0" y2="5"/></pattern></defs>`);
+    for (const s of shadeIn) {
+      const x0 = clampX(s.start);
+      const x1 = clampX(s.end);
+      out.push(`<rect class="lb-shade" x="${f(x0)}" y="${f(BAND_TOP + BAND_H * 0.62)}" width="${f(Math.max(1, x1 - x0))}" height="${f(BAND_H * 0.38)}" fill="url(#${pid})"/>`);
     }
   }
   out.push(`<rect class="lb-frame" x="0.5" y="${BAND_TOP}" width="${W - 1}" height="${BAND_H}"/>`);

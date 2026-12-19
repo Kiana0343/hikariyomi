@@ -105,6 +105,11 @@
 .lb-seg.band-golden { fill: var(--band-golden); }
 .lb-seg.band-day { fill: var(--band-day); }
 .lb-frame { fill: none; stroke: var(--line); stroke-width: 1; }
+/* 山の影（0.13.1〜）：帯の下の方に斜線 */
+.lb-shade-bg { fill: var(--rg-shade); fill-opacity: 0.55; }
+.lb-shade-line { stroke: var(--rg-land-top); stroke-width: 2; stroke-opacity: 0.8; }
+.lb-shade { stroke: var(--rg-land-top); stroke-width: 0.8; }
+.sw.lb-shade-sw { background: repeating-linear-gradient(45deg, var(--rg-land-top) 0 2px, var(--rg-shade) 2px 4.5px); }
 /* 帯の中の名前：暗い色の上は白、明るい色の上は紺 */
 .lb-seg-label { font-size: 10px; font-weight: 700; fill: #FFFFFF; }
 .lb-seg-label.k-golden, .lb-seg-label.k-day { fill: var(--c-ink); }
@@ -425,6 +430,9 @@
 .sw.as-semiback { background: var(--as-semiback); }
 .sw.as-back { background: var(--as-back); }
 .sw.as-top { background: var(--as-top); }
+/* 山の影（0.13.1〜。山の稜線パネルで計算済みのとき） */
+.hs-aspect--shade { fill: var(--rg-shade); }
+.sw.as-shade, .sj-now__sw.as-shade { background: repeating-linear-gradient(45deg, var(--rg-land-top) 0 2px, var(--rg-shade) 2px 4.5px); }
 
 /* コンパスの図 */
 .as-dial { display: block; width: 100%; height: auto; font-family: var(--font); touch-action: none; user-select: none; -webkit-user-select: none; }
