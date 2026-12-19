@@ -12,6 +12,7 @@
 hikariyomi/
 ├─ index.html              入口。画面の骨組み
 ├─ manifest.webmanifest    ホーム画面に追加したときの名前・アイコン
+├─ sw.js                   サービスワーカー：このサイトのファイルを毎回「新しいか」確かめてから使う（公開直後に新旧が混ざらないように）。オフライン対応（フェーズ4）もここに足す
 ├─ README.md               この説明（構成を変えるたびに更新）
 ├─ CHANGELOG.md            変更履歴とバージョン番号
 ├─ PUBLISHING.md           GitHub Pages で公開・更新する手順

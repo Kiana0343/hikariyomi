@@ -41,6 +41,15 @@
   <link rel="stylesheet" href="css/search.css">
 
   <script type="module" src="js/main.js"></script>
+
+  <!-- 新しい版を公開した直後に、新旧のファイルが混ざって読み込まれないようにする（中身は sw.js） -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('[sw] 登録できませんでした', e); });
+      });
+    }
+  </script>
 </head>
 <body>
   <div class="app" id="app">

@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.12.2',
+  version: '0.12.3',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
