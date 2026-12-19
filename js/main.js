@@ -65,6 +65,9 @@ const store = createStore({
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
   // 山の稜線パネルが計算した稜線 { key（地点の目印）, profile }。ほかのパネルが山の影に使う（js/calc/horizon.js の shadeFor）。保存はしない
   horizon: null,
+  // 建物と影パネルが読み込んだ建物 { key（地点の目印）, model, covered }。ほかのパネルが建物の影に使う（js/calc/shade.js）。保存はしない
+  //   covered が false なら、その地点は PLATEAU の対応地域の外（model は null）
+  buildings: null,
 });
 
 // お気に入りの地点ごとに被写体の向きを覚える

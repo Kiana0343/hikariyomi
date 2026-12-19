@@ -5,6 +5,8 @@
 //   - 影の長さの図：高さ 10m の建物の影が、どちらへ何 m 伸びるか（太陽の高さの角度つき）
 //   - 1日の日差し：ピンの地点が建物の影になる時間帯（押すとその時刻へ）。山の稜線パネルで計算済みなら山の影も
 //   - 地図：建物（「立体で見る」で地図を傾けると立体に）と、表示中の時刻の影（このパネルを開いているときだけ）
+//   - ほかのパネルへ（0.16.1〜）：読み込んだ建物を store の buildings に入れる。光の色帯・被写体の向きと光パネルが、
+//     建物の影の時間帯を山の影と同じように重ねる（js/calc/shade.js）
 //
 // 建物のデータは大きいので、このパネルを開いたときだけ取りにいきます（一度読んだ地点は覚えておく）。
 // 通信は ctx.api.buildings（js/api/plateau.js・b3dm.js）、計算は ctx.calc.buildings（js/calc/buildings.js）、
@@ -15,7 +17,7 @@ import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { shadowFigureSvg } from '../../ui/shadow-figure.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
-import { dayRange, formatDate, formatDuration, formatTime } from '../../core/time.js';
+import { formatDate, formatDuration, formatTime } from '../../core/time.js';
 
 const FIG_HEIGHT_M = 10; // 影の長さの図の建物の高さ
 
@@ -66,7 +68,7 @@ export default {
     this.ctx = ctx;
     this.tilt = false;
     this.progress = null;
-    this.cache = { data: null, model: null, roofs: null, shadeKey: null, tris: null, dayKey: null, day: null, lightKey: null, light: null };
+    this.cache = { data: null, model: null, roofs: null, shadeKey: null, tris: null, lightKey: null, light: null };
     const rerender = () => this.render(ctx.store.get(), ctx);
     this.finder = createLoader({
       fetch: (loc) => ctx.api.buildings.find(loc),
@@ -138,6 +140,15 @@ export default {
     ctx.overlays.clear('buildings');
   },
 
+  // ほかのパネルが建物の影を使えるように、store に入れる（描き直しの途中で書かないよう、あとで）
+  share(ctx, loc, model, covered) {
+    const key = ctx.calc.shade.buildingKey(loc);
+    if (this.shared && this.shared.key === key && this.shared.model === model && this.shared.covered === covered) return;
+    const shared = { key, model, covered };
+    this.shared = shared;
+    queueMicrotask(() => ctx.store.set({ buildings: shared }));
+  },
+
   lightFor(state, ctx) {
     const { calc, config } = ctx;
     const { lat, lon } = state.location;
@@ -175,6 +186,7 @@ export default {
         found.reason === 'sea'
           ? 'ここは海の上か日本の外のため、建物のデータはありません。'
           : `${found.areaName ?? 'この市区町村'}には、PLATEAU の建物データ（3D都市モデル）がまだありません。対応地域は PLATEAU のサイトで確かめられます。`;
+      this.share(ctx, state.location, null, false);
       return this.status(msg, { summary: 'PLATEAU の対応地域の外です' }, ctx);
     }
 
@@ -190,9 +202,10 @@ export default {
     }
     if (this.cache.data !== lr.data) {
       const model = calc.buildings.prepareBuildings(lr.data.buildings, { lat, lon }, config);
-      this.cache = { ...this.cache, data: lr.data, model, roofs: calc.buildings.roofFeatures(model), shadeKey: null, dayKey: null };
+      this.cache = { ...this.cache, data: lr.data, model, roofs: calc.buildings.roofFeatures(model), shadeKey: null };
     }
     const { model } = this.cache;
+    this.share(ctx, state.location, model, true);
     $('.bd-status').hidden = true;
     $('.bd-main').hidden = false;
 
@@ -247,15 +260,9 @@ export default {
     $('.bd-tiltnote').hidden = !this.tilt;
 
     // 4. 1日の日差し（日ごと）
+    //   ほかのパネルと同じ計算を使う（js/calc/shade.js が建物・日ごとに覚えておく）
     const dayKey = `${key}|${formatDate(state.datetime, tz)}`;
-    if (this.cache.dayKey !== dayKey) {
-      const { start, end } = dayRange(state.datetime, tz);
-      this.cache.day = calc.buildings.shadeDay(model, (t) => calc.sun.sunPosition(lat, lon, t, config), start, end, config);
-      this.cache.day.start = start;
-      this.cache.day.end = end;
-      this.cache.dayKey = dayKey;
-    }
-    const day = this.cache.day;
+    const day = calc.shade.buildingDay(model, state.datetime, config);
     const ridgeSpans = ridgeDay?.hidden ?? [];
     $('.bd-legend-ridge').hidden = !ridgeSpans.length;
     $('.bd-day').innerHTML = hintStripSvg({
