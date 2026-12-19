@@ -18,6 +18,7 @@
 //       山の稜線パネルが store の horizon に { key, profile } を入れる。標高の読み込みは、そのパネルを開いたときだけ
 //   inSpans(spans, time)                … その時刻が時間帯の一覧 [{ start, end }] のどれかに入っているか
 //   splitRuns(runs, hidden, extra)      … 時間帯の一覧から、山に隠れている部分を切り出して { ...extra } に置き換える
+//       extra は関数でもよい（extra(h) → 隠れている時間帯 h ごとの中身。山と建物の影を分けるとき。js/calc/shade.js）
 //
 // ダイヤモンド富士・パール富士の検索（js/calc/alignment.js、0.15.0〜）とも分け合う
 //   refraction(g, config)               … 大気差（度）。大気差を含まない高さ g（度）→ 見かけで持ち上がる量
@@ -87,12 +88,17 @@ export function splitRuns(runs, hidden, extra) {
           continue;
         }
         if (h.start > p.start) next.push({ ...p, end: h.start });
-        next.push({ ...p, ...extra, start: h.start > p.start ? h.start : p.start, end: h.end < p.end ? h.end : p.end, shade: true });
+        next.push({ ...p, ...(typeof extra === 'function' ? extra(h) : extra), start: h.start > p.start ? h.start : p.start, end: h.end < p.end ? h.end : p.end, shade: true });
         if (h.end < p.end) next.push({ ...p, start: h.end });
       }
       pieces = next;
     }
-    out.push(...pieces);
+    for (const p of pieces) {
+      // 隣り合う同じ影（元の時間帯の区切りで分かれたもの）は1つにつなぐ
+      const last = out[out.length - 1];
+      if (p.shade && last?.shade && last.label === p.label && last.end.getTime() === p.start.getTime()) out[out.length - 1] = { ...last, end: p.end };
+      else out.push(p);
+    }
   }
   return out;
 }

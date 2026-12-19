@@ -10,6 +10,8 @@ import { sightSection, pairInfo } from '../../js/calc/sightline.js';
 import { alignmentSearch } from '../../js/calc/alignment.js';
 import { prepareBuildings, shadowLength, shadowVector, shadeAt, localToLonLat } from '../../js/calc/buildings.js';
 import { ecefToGeodetic, geodeticToEcef } from '../../js/api/b3dm.js';
+import { siteShadeFor, buildingKey } from '../../js/calc/shade.js';
+import { sunPosition } from '../../js/calc/sun.js';
 import { zonedDate, formatTime } from '../../js/core/time.js';
 import { SOURCE, PLACES, SUN, MOON, PHASES } from './reference-data.js';
 
@@ -285,6 +287,83 @@ function runBuildings() {
     rows.push({ ...head, ...checkNum('南 15m の高さ 20m の建物：地点が影から出る太陽の高さ', Number(expect.toFixed(3)), (lo + hi) / 2, 0.01, 3) });
     rows.push({ ...head, ...checkNum('同じ建物の高さ（足元からの屋上の高さ）', 20, model.items[0].top, 0.01, 2, 'm') });
   }
+  // 1日の建物の影の時間帯（0.16.1〜。光の色帯・被写体の向きと光パネルに重ねるもの）
+  //   地点の南 15〜25m に、東西 1000m・高さ 20m の壁。地点から太陽へ向かう線が壁の箱を通るとき、地点は影
+  //   （線が箱に入る点までの水平の距離 s として、s × tan(太陽の高さ) ≤ 20m）。
+  //   この式を太陽の位置で細かく解いた時刻と、アプリの時間帯（js/calc/shade.js。三角形を地面に投げる別のやり方）を比べる
+  {
+    const site = { lat: 35.6895, lon: 139.6917 };
+    const tri = [];
+    const v = [[-500, -25, 0], [500, -25, 0], [500, -15, 0], [-500, -15, 0], [-500, -25, 20], [500, -25, 20], [500, -15, 20], [-500, -15, 20]];
+    const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+    for (const t of f) for (const k of t) {
+      const [lon, lat] = localToLonLat(site, v[k][0], v[k][1]);
+      tri.push(lon, lat, 40 + v[k][2]);
+    }
+    const model = prepareBuildings([{ key: 'wall', tri: new Float64Array(tri) }], site, CONFIG);
+    const h3 = { place: '式で作った壁（東京・南 15m・高さ 20m）', url: 'https://www.mlit.go.jp/plateau/' };
+    const minAlt = CONFIG.buildings.minSunAltDeg;
+    const shaded = (t) => {
+      const p = sunPosition(site.lat, site.lon, t, CONFIG);
+      if (!(p.altitude > minAlt)) return false;
+      const ux = Math.sin((p.azimuth * Math.PI) / 180);
+      const uy = Math.cos((p.azimuth * Math.PI) / 180);
+      // 線（東へ s×ux、北へ s×uy）が x −500〜500・y −25〜−15 の四角に入る距離（slab 法）
+      let sIn = 0;
+      let sOut = Infinity;
+      for (const [u, lo, hi] of [[ux, -500, 500], [uy, -25, -15]]) {
+        if (Math.abs(u) < 1e-12) {
+          if (lo > 0 || hi < 0) return false;
+          continue;
+        }
+        const a1 = lo / u;
+        const a2 = hi / u;
+        sIn = Math.max(sIn, Math.min(a1, a2));
+        sOut = Math.min(sOut, Math.max(a1, a2));
+      }
+      return sIn <= sOut && sIn * Math.tan((p.altitude * Math.PI) / 180) <= 20;
+    };
+    for (const [m, d] of [[3, 20], [12, 19]]) {
+      // 3/20（春分の日）は太陽がほぼ真東から昇るので、朝の短い間だけ影（夕方は真西に近く、壁の端の外を通る）。12/19 は日が出ている間ずっと影
+      const dateStr = `2026-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const start = zonedDate(2026, m, d, 0, 0, TZ);
+      // 式の答え：1分ごとに見て、変わるところを 0.1秒まで詰める
+      const edges = [];
+      let prev = shaded(start);
+      for (let k = 1; k <= 1440; k++) {
+        const t = new Date(start.getTime() + k * 60000);
+        const cur = shaded(t);
+        if (cur !== prev) {
+          let lo = t.getTime() - 60000;
+          let hi = t.getTime();
+          while (hi - lo > 100) {
+            const mid = (lo + hi) / 2;
+            if (shaded(new Date(mid)) === prev) lo = mid;
+            else hi = mid;
+          }
+          edges.push({ time: new Date(hi), into: cur });
+        }
+        prev = cur;
+      }
+      const res = siteShadeFor({ location: site, datetime: new Date(start.getTime() + 12 * 3600000), horizon: null, buildings: { key: buildingKey(site), model, covered: true } }, CONFIG);
+      const ours = res.hidden.flatMap((h) => [{ time: h.start, into: true }, { time: h.end, into: false }]);
+      edges.forEach((e, i) => {
+        const o = ours[i];
+        const ok = o && o.into === e.into;
+        const diffSec = ok ? (o.time - e.time) / 1000 : null;
+        rows.push({
+          ...h3,
+          date: dateStr,
+          label: `${e.into ? '影に入る' : '影から出る'}時刻（${i + 1}つ目の境目）`,
+          ref: formatTime(e.time, TZ, { seconds: true }),
+          ours: o ? formatTime(o.time, TZ, { seconds: true }) : 'なし',
+          diff: diffSec == null ? '' : `${diffSec >= 0 ? '+' : ''}${diffSec.toFixed(0)}秒`,
+          ok: ok && Math.abs(diffSec) <= 2,
+        });
+      });
+      rows.push({ ...h3, date: dateStr, ...checkNum('境目の数', edges.length, ours.length, 0, 0, '') });
+    }
+  }
   // 地球の中心からの xyz（3D Tiles の座標）→ 緯度・経度・高さ（GRS80）
   {
     const h2 = { place: '地球の座標の換算', date: '—', url: 'https://www.gsi.go.jp/sokuchikijun/datum-main.html' };
@@ -334,7 +413,7 @@ async function main() {
     ['山の稜線：式で作った地形の角度と、海辺の実際の日の出入り', runHorizon()],
     ['撮影地と被写体：式で作った地形の見通し', runSightline()],
     ['太陽・月が被写体に重なる日時（ダイヤモンド・パール）', runAlignment()],
-    ['建物と影：影の長さ・向き、影に入る太陽の高さ、3D Tiles の座標', runBuildings()],
+    ['建物と影：影の長さ・向き、影に入る太陽の高さ、1日の影の時間帯、3D Tiles の座標', runBuildings()],
   ];
   const ms = performance.now() - t0;
   const all = groups.flatMap(([, rows]) => rows);

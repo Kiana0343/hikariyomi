@@ -8,6 +8,8 @@
 //   - 表示中の時刻の光、1日の光の向きの帯と時間帯の一覧（押すとその時刻へ）、朝・夕のゴールデンアワーの光
 //   - 1年の早見表（毎月15日 × 時刻。押すとその日時へ）
 //   - 地図に正面の向き（線なら線の向き）を描く
+//   - 山の影（0.13.1〜）・建物の影（0.16.1〜）：山の稜線パネル・建物と影パネルで計算済みなら、
+//     日は出ているのに地点が影になる時間帯を「山の影」「建物の影」として切り出す（ctx.calc.shade、js/calc/shade.js）
 //
 // 計算は ctx.calc.aspect（js/calc/aspect.js）、図は js/ui/aspect-figure.js・hint-strip.js。
 // 向きは store の subject（形は js/core/subject.js）。端末に保存され、共有 URL にも入ります（main.js・url-state.js）。
@@ -22,8 +24,8 @@ import { normalizeSubject, norm360, defaultSide } from '../../core/subject.js';
 import { findFavorite } from '../../core/storage.js';
 
 const FROM_WORD = { right: '右から', left: '左から' };
-// 山の影（0.13.1〜）：山の稜線パネルで計算済みなら、時間帯の一覧から山に隠れる部分をこれに置き換える
-const SHADE_RUN = { key: 'shade', label: '山の影', from: null };
+// 山・建物の影：計算済みなら、時間帯の一覧から隠れる部分をこれに置き換える（label は「山の影」「建物の影」「山と建物の影」）
+const shadeRun = (h) => ({ key: 'shade', label: h.label, shadeNote: h.note, from: null });
 const MIN = 60000;
 
 export default {
@@ -82,7 +84,7 @@ export default {
           <figcaption class="fig__legend">
             ${a.kinds.map((k) => `<span><i class="sw as-${k.key}"></i>${escapeHtml(k.label)}</span>`).join('')}
             <span><i class="sw as-top"></i>${escapeHtml(a.top.label)}</span>
-            <span class="sj-shade-key" hidden><i class="sw as-shade"></i>山の影</span>
+            <span class="sj-shade-key" hidden><i class="sw as-shade"></i><span class="sj-shade-key__label">山の影</span></span>
           </figcaption>
         </figure>
         <div class="sj-runs" data-runs></div>
@@ -102,7 +104,7 @@ export default {
         <p class="note">${a.kinds.map((k) => `<b>${escapeHtml(k.label)}</b>：${escapeHtml(k.note)}`).join('。')}。<b>${escapeHtml(a.top.label)}</b>（太陽の高さ ${a.top.minAlt}° 以上）：${escapeHtml(a.top.note)}。</p>
         <p class="note">正面の向きと太陽の方位の差で分けています（順光 ${a.kinds[0].max}° まで、斜光 ${a.kinds[1].max}°、サイド光 ${a.kinds[2].max}°、半逆光 ${a.kinds[3].max}° まで、その先が逆光）。「右から・左から」はカメラから見た向きです。</p>
         <p class="note sj-railnote">編成は、列車が向かってくる先の線路わき（立ち位置の側）から、先頭の顔と側面を斜めに入れて撮る構図とみなし、進行方向から立ち位置の側へ ${a.rail.trainAngle}° 回した向きで光を見ています。去っていく列車を後ろから撮る（後追い）ときは、進行方向を逆にすると同じように見られます。上り・下りは、決めていなければ${escapeHtml(a.rail.upToward.name)}に近づく向きを上りとみなしています。違うときは「上り・下りを入れ替える」で直せます。</p>
-        <p class="note">太陽の位置は天文計算です。山や建物で日が隠れる分は入っていません（後の版で地形を入れます）。雲も入っていないので、天気は天気パネルで確かめてください。</p>
+        <p class="note sj-shadenote"></p>
       </div>`;
 
     this.$ = (sel) => el.querySelector(sel);
@@ -333,10 +335,19 @@ export default {
     }
 
     // 1日の光の向き
-    // 山の影（山の稜線パネルで計算済みのときだけ）：日は出ているのに地点が山に隠れる時間帯を切り出す
-    const shade = calc.horizon.shadeFor(state, config);
-    const result = calc.aspect.aspectDay(day, faces, config).map((r) => (shade ? { ...r, runs: calc.horizon.splitRuns(r.runs, shade.hidden, SHADE_RUN) } : r));
+    // 山・建物の影（山の稜線パネル・建物と影パネルで計算済みのときだけ）：日は出ているのに地点が影になる時間帯を切り出す
+    const shade = calc.shade.siteShadeFor(state, config);
+    const result = calc.aspect.aspectDay(day, faces, config).map((r) => (shade ? { ...r, runs: calc.horizon.splitRuns(r.runs, shade.hidden, shadeRun) } : r));
     $('.sj-shade-key').hidden = !shade?.hidden.length;
+    if (shade?.hidden.length) {
+      const kinds = new Set(shade.hidden.map((h) => h.by));
+      $('.sj-shade-key__label').textContent = kinds.size === 1 ? shade.hidden[0].label : `${shade.sources}の影`;
+    }
+    $('.sj-shadenote').textContent = `太陽の位置は天文計算です。${
+      shade ? `${shade.sources}の影は入れています。` : ''
+    }${!shade?.ridge ? '山の影は、山の稜線と日の出入りパネルを開くと入ります。' : ''}${
+      shade?.building ? '' : calc.shade.buildingStatus(state) === 'none' ? '建物の影は、この地点が PLATEAU の対応地域の外のため入っていません。' : '建物の影は、建物と影パネルを開くと入ります（PLATEAU の対応地域だけ）。'
+    }雲は入っていないので、天気は天気パネルで確かめてください。`;
 
     // 線のとき：立ち位置と列車の進行方向
     $('.sj-rail').hidden = !isLine;
@@ -361,7 +372,7 @@ export default {
 
     // 表示中の時刻の光
     const sel = result[0];
-    const shadedNow = shade && calc.horizon.inSpans(shade.hidden, state.datetime);
+    const shadedNow = shade?.hidden.find((h) => state.datetime >= h.start && state.datetime < h.end) ?? null;
     const light = shadedNow ? null : calc.aspect.lightOn(face.az, sunNow.azimuth, sunNow.altitude, config);
     const nowEl = $('.sj-now');
     nowEl.dataset.kind = light?.key ?? 'none';
@@ -396,8 +407,9 @@ export default {
       if (shadedNow) {
         nowEl.dataset.kind = 'shade';
         $('.sj-now__sw').className = 'sj-now__sw as-shade';
-        $('.sj-now__kind').textContent = '山の影';
-        $('.sj-now__text').textContent = `太陽は出ていますが（${azimuthName(sunNow.azimuth)}、高さ ${Math.round(sunNow.altitude)}°）、まわりの山に隠れて地点は影です。${nextText}`;
+        $('.sj-now__kind').textContent = shadedNow.label;
+        const by = { ridge: 'まわりの山', building: 'まわりの建物', both: 'まわりの山と建物' }[shadedNow.by];
+        $('.sj-now__text').textContent = `太陽は出ていますが（${azimuthName(sunNow.azimuth)}、高さ ${Math.round(sunNow.altitude)}°）、${by}に隠れて地点は影です。${nextText}`;
       } else {
         $('.sj-now__kind').textContent = '日が当たらない時間';
         $('.sj-now__text').textContent = `太陽は地平線の下です（高さ ${Math.round(sunNow.altitude)}°）。${nextText}`;
@@ -406,7 +418,7 @@ export default {
 
     // 畳んだときの要点：「編成 8:30 サイド光・順光 6:58〜10:56」（主に使う面）
     const frontRuns = sel.runs.filter((x) => x.key === a.kinds[0].key && x.end - x.start >= 3 * MIN);
-    const nowWord = `${formatTime(state.datetime, tz)} ${light ? light.label : shadedNow ? '山の影' : '日が当たらない'}`;
+    const nowWord = `${formatTime(state.datetime, tz)} ${light ? light.label : shadedNow ? shadedNow.label : '日が当たらない'}`;
     const frontWord = frontRuns.length ? `${a.kinds[0].label} ${frontRuns.map((x) => `${formatTime(x.start, tz)}〜${formatTime(x.end, tz)}`).join('、')}` : `この日は${a.kinds[0].label}なし`;
     ctx.setSummary?.(`${hasHead ? '編成 ' : isLine ? `${azimuthName(subject.side)}側 ` : ''}${nowWord}・${frontWord}`, { tone: light && (light.key === a.kinds[0].key || light.key === a.kinds[1].key) ? 'good' : null });
 
@@ -438,7 +450,7 @@ export default {
           .map((x) => {
             const on = state.datetime >= x.start && state.datetime < x.end;
             // 「右から・左から」は撮る向きのカメラから見た向きなので、前面・側面（列車のときの補助の面）には書かない
-            const sub = x.shade ? 'まわりの山に隠れる' : [x.from && (!hasHead || r.key === 'train') ? FROM_WORD[x.from] : null, `高さ ${Math.max(0, Math.round(x.altMin))}〜${Math.round(x.altMax)}°`].filter(Boolean).join('・');
+            const sub = x.shade ? x.shadeNote ?? 'まわりの山に隠れる' : [x.from && (!hasHead || r.key === 'train') ? FROM_WORD[x.from] : null, `高さ ${Math.max(0, Math.round(x.altMin))}〜${Math.round(x.altMax)}°`].filter(Boolean).join('・');
             return `<li><button type="button" data-time="${x.start.getTime()}" data-kind="${x.key}"${on ? ' aria-current="true"' : ''}><i class="sw as-${x.key}"></i><span class="sj-run__kind">${escapeHtml(x.label)}</span><span class="sj-run__time">${formatTime(x.start, tz)}〜${formatTime(x.end, tz)}</span><small>${escapeHtml(sub)}</small></button></li>`;
           })
           .join('');
@@ -463,13 +475,14 @@ export default {
       const word = zonedParts(mid, tz).hour < 12 ? '朝' : '夕';
       const l = calc.aspect.dominantIn(sel, g.start, g.end);
       let text = l ? `${l.label}${l.from ? `（${FROM_WORD[l.from]}）` : ''}` : '日が地平線の下で、直射はありません';
-      // 山の影と重なる分
+      // 山・建物の影と重なる分
       const hid = (shade?.hidden ?? []).filter((h) => h.end > g.start && h.start < g.end);
       let shadeNote = '';
       if (hid.length) {
         const hidMs = hid.reduce((sum, h) => sum + (Math.min(h.end, g.end) - Math.max(h.start, g.start)), 0);
-        if (hidMs >= g.end - g.start - MIN) text = '山の影で、直射はありません';
-        else shadeNote = `${hid.map((h) => `${formatTime(h.start > g.start ? h.start : g.start, tz)}〜${formatTime(h.end < g.end ? h.end : g.end, tz)}`).join('、')}は山の影`;
+        const labels = [...new Set(hid.map((h) => h.label))];
+        if (hidMs >= g.end - g.start - MIN) text = `${labels.length === 1 ? labels[0] : `${shade.sources}の影`}で、直射はありません`;
+        else shadeNote = hid.map((h) => `${formatTime(h.start > g.start ? h.start : g.start, tz)}〜${formatTime(h.end < g.end ? h.end : g.end, tz)}は${h.label}`).join('、');
       }
       return `<li><button type="button" data-time="${g.start.getTime()}"><i class="sw band-golden"></i><span>${word}のゴールデンアワー <small>${formatTime(g.start, tz)}〜${formatTime(g.end, tz)}</small></span><b>${escapeHtml(text)}${shadeNote ? `<small class="sj-golden__shade">${escapeHtml(shadeNote)}</small>` : ''}</b></button></li>`;
     });

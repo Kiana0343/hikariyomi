@@ -4,9 +4,10 @@
 //   - 1日の色帯：0時〜24時。表示中の時刻の印、日の出・日の入りの印。帯を押すとその時刻へ
 //   - 朝の光・夕の光：薄明〜ゴールデンアワーの短い時間を拡大した帯と、境目の時刻
 //   - 区分の一覧：押すと、その区分の始まりの時刻へ移る（地図の太陽の向きも一緒に動く）
-//   - 山の影（0.13.1〜）：山の稜線パネルで計算済みなら、日は出ているのに地点が山に隠れる時間帯を帯に斜線で重ねる
+//   - 山の影（0.13.1〜）・建物の影（0.16.1〜）：山の稜線パネル・建物と影パネルで計算済みなら、
+//     日は出ているのに地点が影になる時間帯を帯に斜線で重ねる
 //
-// 計算は ctx.calc.light（js/calc/light-phases.js）、帯の図は js/ui/light-band.js。
+// 計算は ctx.calc.light（js/calc/light-phases.js）、影は ctx.calc.shade（js/calc/shade.js）、帯の図は js/ui/light-band.js。
 // 同じ色帯は時刻バーのタイムスライダーの溝にも描かれます（js/ui/time-control.js）。
 
 import { lightBandSvg, PHASE_STYLE } from '../../ui/light-band.js';
@@ -60,11 +61,13 @@ export default {
 
     this.$ = (sel) => el.querySelector(sel);
     this.cache = { key: null };
-    // 「山の影も入れる」→ 山の稜線パネルを開く（開くと標高を読み込み、計算が済むとここにも斜線が出る）
+    // 「山の影も入れる」→ 山の稜線パネル、「建物の影も入れる」→ 建物と影パネルを開く
+    // （開くと標高・建物を読み込み、計算が済むとここにも斜線が出る）
     this.$('.lt-shade').addEventListener('click', (e) => {
-      if (!e.target.closest('[data-open-horizon]')) return;
+      const b = e.target.closest('[data-open-panel]');
+      if (!b) return;
       const s = ctx.store.get();
-      ctx.store.set({ panelsOpen: { ...(s.panelsOpen ?? {}), horizon: true } });
+      ctx.store.set({ panelsOpen: { ...(s.panelsOpen ?? {}), [b.dataset.openPanel]: true } });
     });
 
     // 帯を押す → その時刻へ。各図の SVG に data-from / data-to（その図の左端・右端の時刻）が入っている
@@ -117,23 +120,40 @@ export default {
     return c[which];
   },
 
-  // 帯の下の、山の影の説明（計算済みでなければ「山の影も入れる」ボタン）
+  // 帯の下の、山・建物の影の説明（計算済みでなければ「山の影も入れる」「建物の影も入れる」ボタン）
   renderShade(state, ctx, shade) {
+    const { calc } = ctx;
     const tz = ctx.config.timeZone;
     const el = this.$('.lt-shade');
     const range = (s) => `${formatTime(s.start, tz)}〜${formatTime(s.end, tz)}`;
+    const parts = [];
     if (shade) {
       const sunny = shade.visible.filter((v) => v.end - v.start >= MIN);
-      const lit = sunny.length ? `実際に日が当たるのは ${sunny.map(range).join('、')}` : 'この日は一日中、山に隠れて日が当たりません';
-      el.innerHTML = shade.hidden.length
-        ? `<i class="sw lb-shade-sw"></i> 斜線は山の影（日は出ているのに、まわりの山に隠れる時間）：${shade.hidden.map(range).join('、')}。${lit}。`
-        : `まわりの山の影に入る時間はありません。${lit}。`;
-      return;
+      const lit = sunny.length ? `実際に日が当たるのは ${sunny.map(range).join('、')}` : `この日は一日中、${shade.sources}に隠れて日が当たりません`;
+      if (shade.merged.length) {
+        const lists = [
+          shade.ridge?.hidden.length ? `山の影 ${shade.ridge.hidden.map(range).join('、')}` : null,
+          shade.building?.spans.length ? `建物の影 ${shade.building.spans.map(range).join('、')}` : null,
+        ].filter(Boolean);
+        parts.push(`<i class="sw lb-shade-sw"></i> 斜線は日は出ているのに地点が影になる時間（${lists.join('。')}）。${lit}。`);
+      } else {
+        parts.push(`まわりの${shade.sources}の影に入る時間はありません。${lit}。`);
+      }
+    } else {
+      parts.push('帯は平らな地平線での光です（山や建物の影は入っていません）。');
     }
-    const opening = state.panelsOpen?.horizon === true;
-    el.innerHTML = opening
-      ? '山の影を計算しています…（山の稜線と日の出入りパネル）'
-      : '帯は平らな地平線での光です。<button type="button" class="lt-shade__btn" data-open-horizon>山の影も入れる</button><small>まわりの標高を読み込みます</small>';
+    // まだ入れていない影
+    const opening = (id) => state.panelsOpen?.[id] === true;
+    const btn = (id, label, sub) => `<span class="lt-shade__add"><button type="button" class="lt-shade__btn" data-open-panel="${id}">${label}</button><small>${sub}</small></span>`;
+    if (!shade?.ridge) {
+      parts.push(opening('horizon') ? '<span class="lt-shade__wait">山の影を計算しています…（山の稜線と日の出入りパネル）</span>' : btn('horizon', '山の影も入れる', 'まわりの標高を読み込みます'));
+    }
+    if (!shade?.building) {
+      const st = calc.shade.buildingStatus(state);
+      if (st === 'none') parts.push('<small class="lt-shade__none">建物の影：この地点は PLATEAU（3D都市モデル）の対応地域の外です。</small>');
+      else parts.push(opening('buildings') ? '<span class="lt-shade__wait">建物の影を計算しています…（建物と影パネル）</span>' : btn('buildings', '建物の影も入れる', 'PLATEAU の対応地域だけ'));
+    }
+    el.innerHTML = parts.join(' ');
   },
 
   update(state, ctx) {
@@ -173,13 +193,13 @@ export default {
     $('.lt-now__range').textContent =
       `${dayMark(curStart)}${formatTime(curStart, tz)}–${dayMark(curEnd)}${formatTime(curEnd, tz)}` +
       `（終わりまで ${formatDuration(minutesBetween(now, curEnd))}）`;
-    // 山の影（山の稜線パネルで計算済みのときだけ）
-    const shade = calc.horizon.shadeFor(state, config);
-    const shaded = shade && calc.horizon.inSpans(shade.hidden, now);
-    const after = shaded ? shade.visible.find((v) => v.start >= now && !v.startEdge) : null;
+    // 山・建物の影（山の稜線パネル・建物と影パネルで計算済みのときだけ）
+    const shade = calc.shade.siteShadeFor(state, config);
+    const piece = shade?.hidden.find((h) => now >= h.start && now < h.end);
+    const after = piece ? shade.visible.find((v) => v.start >= now && !v.startEdge) : null;
+    const afterWord = after ? (piece.by === 'ridge' && !shade.building ? `（${formatTime(after.start, tz)} に稜線から日が出ます）` : `（${formatTime(after.start, tz)} から日が当たります）`) : '';
     $('.lt-now__next').textContent =
-      (next ? `次は ${next.label}：${dayMark(next.start)}${formatTime(next.start, tz)} から` : '') +
-      (shaded ? `${next ? '。' : ''}地点は山の影です${after ? `（${formatTime(after.start, tz)} に稜線から日が出ます）` : ''}` : '');
+      (next ? `次は ${next.label}：${dayMark(next.start)}${formatTime(next.start, tz)} から` : '') + (piece ? `${next ? '。' : ''}地点は${piece.label}です${afterWord}` : '');
     // 畳んだときの要点：いまの光と、その終わり
     ctx.setSummary?.(`${cur.label}（〜${dayMark(curEnd)}${formatTime(curEnd, tz)}）`, {
       tone: cur.key === 'golden' || cur.key === 'blue' ? 'good' : null,
@@ -199,7 +219,7 @@ export default {
       now,
       markers,
       ticks: 'hours',
-      shade: shade?.hidden ?? [],
+      shade: shade?.merged ?? [],
       title: `1日の光の色帯（${formatDate(now, tz, { year: false })}）`,
     });
     this.renderShade(state, ctx, shade);
@@ -225,7 +245,7 @@ export default {
         now,
         markers: marker ? [marker] : [],
         ticks: 'edges',
-        shade: shade?.hidden ?? [],
+        shade: shade?.merged ?? [],
         title,
       });
     };

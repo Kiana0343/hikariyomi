@@ -16,6 +16,7 @@
 //   ctx.calc.sightline.sightSection(...) … 撮影地と被写体の2点：距離・方位・高低差・見通し（地形の断面）（js/calc/sightline.js。天文ライブラリなしで使える）
 //   ctx.calc.alignment.alignmentSearch(...) … 太陽・月が被写体に重なる日時（ダイヤモンド富士・パール富士）を1年分探す（js/calc/alignment.js。天文ライブラリを使う）
 //   ctx.calc.buildings.prepareBuildings(...) … 建物と影：建物の形を地点まわりの平面に直す、影の形、地点が建物の影になる時間帯（js/calc/buildings.js。天文ライブラリなしで使える。太陽の位置は呼ぶ側が渡す）
+//   ctx.calc.shade.siteShadeFor(...) … 地点の日陰のまとめ：山の影と建物の影を合わせた時間帯（js/calc/shade.js。天文ライブラリを使う。0.16.1〜）
 //   ctx.calc.cautions.lensFogAt(...) … 撮影の注意：レンズの曇り・三脚ブレ（js/calc/cautions.js。天文ライブラリなしで使える）
 //
 // 天文ライブラリは CDN から読み込むので、少し時間がかかります。
@@ -38,6 +39,7 @@ import * as horizon from './horizon.js';
 import * as sightline from './sightline.js';
 import * as alignment from './alignment.js';
 import * as buildings from './buildings.js';
+import * as shade from './shade.js';
 
 export function createCalc(config) {
   return {
@@ -59,5 +61,6 @@ export function createCalc(config) {
     sightline,
     alignment,
     buildings,
+    shade,
   };
 }

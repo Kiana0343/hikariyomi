@@ -68,7 +68,7 @@
 .lt-list li.is-current button { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--c-red); }
 .lt-list li.is-current .lt-list__name { font-weight: 700; }
 
-/* 山の影の説明と「山の影も入れる」ボタン（0.13.1〜） */
+/* 山・建物の影の説明と「山の影も入れる」「建物の影も入れる」ボタン（0.13.1〜、建物は 0.16.1〜） */
 .lt-shade { margin: -4px 0 8px; }
 .lt-shade .sw { vertical-align: -1px; margin-right: 2px; }
 .lt-shade__btn {
@@ -84,3 +84,7 @@
   margin: 0 6px;
 }
 .lt-shade small { color: var(--text-sub); }
+.lt-shade__add { display: inline-flex; align-items: center; margin: 4px 0 0; white-space: nowrap; }
+.lt-shade__add .lt-shade__btn { margin: 0 6px 0 0; }
+.lt-shade__add + .lt-shade__add { margin-left: 8px; }
+.lt-shade__wait, .lt-shade__none { display: block; margin-top: 4px; }
