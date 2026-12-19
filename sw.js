@@ -17,6 +17,9 @@
 //    いつもは通信して最新を使い、一度見た分を上限つきで保存します（TILE・DEM。古いものから消す）。電波が無いときはそこから出します。
 //    OpenStreetMap のタイルは、OSM のタイル利用方針に合わせて保存しません。PLATEAU の建物・地名検索も保存しません。
 //
+// 5. 「この範囲の地図を保存」（0.18.0〜）… ページから頼まれたタイルを、まとめて別の保存場所（AREA）に入れます。
+//    見た地図（TILE）は古いものから消えますが、AREA は利用者が消すまで残します（上限 LIMIT.area）。
+//
 // 保存する枚数などは下の LIMIT。保存場所の名前を変えると、古い保存場所は activate のときに消えます。
 
 const VERSION = 'v1';
@@ -26,8 +29,9 @@ const CACHE = {
   data: `hy-data-${VERSION}`,
   tile: `hy-tile-${VERSION}`,
   dem: `hy-dem-${VERSION}`,
+  area: `hy-area-${VERSION}`,
 };
-const LIMIT = { data: 80, tile: 2000, dem: 1500 };
+const LIMIT = { data: 80, tile: 2000, dem: 1500, area: 6000 };
 const SAVED_HEADER = 'x-hy-saved-at';
 
 self.addEventListener('install', () => {
@@ -108,7 +112,7 @@ async function networkThenSaved(req, kind) {
     if (keep) stamp(res.clone()).then((saved) => put(CACHE[kind], req.url, saved, LIMIT[kind]), () => {});
     return res;
   } catch (err) {
-    const hit = await (await caches.open(CACHE[kind])).match(req.url);
+    const hit = (await (await caches.open(CACHE[kind])).match(req.url)) ?? (kind === 'tile' ? await (await caches.open(CACHE.area)).match(req.url) : null);
     if (hit) return hit;
     throw err;
   }
@@ -144,7 +148,8 @@ async function put(name, key, res, limit = 0) {
 // ページからの頼み
 //   { type: 'warm', urls: [...] }  … 最初に開いたときに読み込んだファイルを保存する
 //   { type: 'usage' }              … 保存している数を返す（画面の「端末に保存しているもの」）
-//   { type: 'clear', what: 'tile'|'data'|'all' } … 保存した分を消す
+//   { type: 'clear', what: 'tile'|'area'|'data'|'all' } … 保存した分を消す
+//   { type: 'saveTiles', urls: [...] } … 「この範囲の地図を保存」：タイルを AREA に入れる。{ saved, failed, skipped } を返す
 self.addEventListener('message', (event) => {
   const msg = event.data ?? {};
   const reply = (body) => event.ports?.[0]?.postMessage(body);
@@ -152,6 +157,8 @@ self.addEventListener('message', (event) => {
     event.waitUntil(warm(msg.urls).then(() => reply({ ok: true })));
   } else if (msg.type === 'usage') {
     event.waitUntil(usage().then(reply));
+  } else if (msg.type === 'saveTiles' && Array.isArray(msg.urls)) {
+    event.waitUntil(saveTiles(msg.urls).then(reply));
   } else if (msg.type === 'clear') {
     event.waitUntil(clear(msg.what).then(() => usage().then(reply)));
   }
@@ -181,6 +188,44 @@ async function warm(urls) {
   }
 }
 
+async function saveTiles(urls) {
+  const cache = await caches.open(CACHE.area);
+  let saved = 0;
+  let failed = 0;
+  let skipped = 0;
+  const list = urls.filter((u) => {
+    try {
+      return kindOf(new URL(u)) === 'tile';
+    } catch {
+      return false;
+    }
+  });
+  // 4本ずつ並べて取りにいく（地理院のサーバーに負担をかけすぎないように）
+  let i = 0;
+  const worker = async () => {
+    while (i < list.length) {
+      const u = list[i++];
+      if (await cache.match(u)) {
+        skipped++;
+        continue;
+      }
+      try {
+        const res = await fetch(u, { mode: 'cors' });
+        if (res.ok) {
+          await cache.put(u, res);
+          saved++;
+        } else failed++;
+      } catch {
+        failed++;
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  const keys = await cache.keys();
+  for (let k = 0; k < keys.length - LIMIT.area; k++) await cache.delete(keys[k]);
+  return { saved, failed, skipped };
+}
+
 async function usage() {
   const out = {};
   for (const [k, name] of Object.entries(CACHE)) out[k] = (await (await caches.open(name)).keys()).length;
@@ -188,6 +233,6 @@ async function usage() {
 }
 
 async function clear(what) {
-  const names = what === 'all' ? Object.values(CACHE) : what === 'tile' ? [CACHE.tile, CACHE.dem] : what === 'data' ? [CACHE.data] : [];
+  const names = what === 'all' ? Object.values(CACHE) : what === 'tile' ? [CACHE.tile, CACHE.dem] : what === 'area' ? [CACHE.area] : what === 'data' ? [CACHE.data] : [];
   for (const n of names) await caches.delete(n);
 }

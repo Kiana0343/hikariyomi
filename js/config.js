@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.17.0',
+  version: '0.18.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -501,6 +501,10 @@ export const CONFIG = {
     warmDelaySec: 4, // 開いてからこの秒数のあと、読み込んだファイルをまとめて保存してもらう
     installHintDelaySec: 8, // iPhone の Safari で初めて開いたとき、ホーム画面への追加のお知らせを出すまでの秒数
     // 最初の表示では読まないが、オフラインでも要るファイル
+    // 「この範囲の地図を保存」：見えている範囲を、今の拡大率から何段階先まで保存するか・1回に保存する枚数の上限
+    areaExtraZoom: 2,
+    areaMaxTiles: 800,
+    areaMaxZoom: 17,
     extraFiles: ['manifest.webmanifest', 'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/favicon.svg', 'assets/logo/logo.svg'],
   },
 
@@ -568,6 +572,7 @@ export const CONFIG = {
       tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
       minzoom: 0,
       maxzoom: 19,
+      offlineSave: false, // OSM のタイル利用方針（まとめて取り込むのは不可）に合わせて、端末に保存しない
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     },
   ],
@@ -577,7 +582,7 @@ export const CONFIG = {
   //   defaultOpen … 初めて使うとき（一度も見出しを押していないパネル）に開いておくパネルの id。
   //   ほかのパネルは畳んだ状態で始まり、見出しの下に要点の1行が出ます。押して切り替えた状態は端末に保存されます
   panels: {
-    defaultOpen: ['location', 'light-timeline', 'weather'],
+    defaultOpen: ['location', 'sun', 'weather'],
   },
 
   // 下からのシート（スマホ）

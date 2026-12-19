@@ -5,14 +5,14 @@
 //     … CSS の linear-gradient（色の境目はくっきり）。タイムスライダーの溝に使う
 //
 //   lightBandSvg({ segments, from, to, timeZone, now, markers, ticks, title })
-//     … 色帯の図（SVG）。光の色帯パネルが使う
+//     … 色帯の図（SVG）。太陽と光パネルが使う
 //       from, to … 図の左端・右端の時刻（Date）。1日全体なら 0時〜24時、朝や夕だけを拡大するならその範囲
 //       now      … 表示中の時刻の印（範囲の外なら出さない）
 //       markers  … 帯の上に出す印 [{ time, label }]（日の出・日の入りなど）
 //       ticks    … 帯の下の目盛り：'hours'（3時間ごとの時刻）か 'edges'（区分の境目の時刻）
 //       shade    … 山・建物の影（日は出ているのに地点が影になる）の時間帯 [{ start, end }]。帯の下の方に斜線で重ねる（0.13.1〜、建物は 0.16.1〜）
 //
-// 色は css/figures.css の --band-… を使います（太陽パネルの高度グラフの帯と同じ色）。
+// 色は css/figures.css の --band-… を使います（太陽と光パネルの高度グラフの帯と同じ色）。
 
 import { formatTime, zonedParts } from '../core/time.js';
 

@@ -1,5 +1,5 @@
 // 太陽・月を地図に描くときの「描くものの一覧」を作る道具です。
-// 太陽パネル・月パネルの両方から使い、できた一覧を ctx.overlays.set() に渡します。
+// 太陽と光パネル・月パネルの両方から使い、できた一覧を ctx.overlays.set() に渡します。
 // 線の色・太さは js/config.js の mapOverlay.styles（role の名前）で決まります。
 //
 // bodyOverlayItems({

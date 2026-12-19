@@ -44,6 +44,18 @@ const shared = readUrlState(window.location.search, CONFIG); // 共有 URL の�
 clearUrlState(CONFIG);
 const isPlainObject = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const isTheme = (id) => CONFIG.theme.options.some((o) => o.id === id);
+// 0.18.0 でまとめたパネルの「開く・畳む」を、まとめた先に引き継ぐ（どちらかが開いていれば開く）
+//   光の色帯 → 太陽と光（sun）、撮影の注意 → 天気（weather）
+function migratePanelsOpen(p) {
+  const out = { ...p };
+  for (const [from, to] of [['light-timeline', 'sun'], ['cautions', 'weather']]) {
+    if (from in out) {
+      if (out[from] === true) out[to] = true;
+      delete out[from];
+    }
+  }
+  return out;
+}
 const lastLocation = saved.last ? { lat: saved.last.lat, lon: saved.last.lon, source: 'last', ...(saved.last.name ? { name: saved.last.name } : {}) } : null;
 
 const store = createStore({
@@ -60,7 +72,7 @@ const store = createStore({
   //   共有 URL → 地点がお気に入りならその向き → 最後に決めた向き の順
   subject: shared.subject ?? favoriteSubject(saved.favorites, shared.location ?? lastLocation) ?? normalizeSubject(saved.settings.subject),
   // パネルの畳む・開く { パネルの id: true（開く）/ false（畳む） }。書いていないパネルは config.panels.defaultOpen に従う
-  panelsOpen: isPlainObject(saved.settings.panelsOpen) ? saved.settings.panelsOpen : {},
+  panelsOpen: migratePanelsOpen(isPlainObject(saved.settings.panelsOpen) ? saved.settings.panelsOpen : {}),
   // 撮影地と被写体の「被写体」の地点 { lat, lon, heightM }（js/core/target.js）。撮影地はピン（location）。共有 URL → 最後に選んだ地点
   target: shared.target ?? normalizeTarget(saved.settings.target, CONFIG),
   mapPick: null, // パネルが「地図で選ぶ」を頼んでいる間だけ入る { prompt, onPick, onCancel }（js/ui/map-pick.js）
@@ -143,14 +155,17 @@ const share = {
     return buildShareUrl({ ...state, location }, CONFIG, { zoom: mapRef?.getZoom() });
   },
 };
-const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api, share, view };
+// お気に入りの管理画面を開く（0.18.0〜。地点パネルの「名前・メモを直す」から。id の行を開く）
+let searchBox = null;
+const favorites = { manage: (id) => searchBox?.manageFavorites(id) };
+const ctx = { config: CONFIG, store, icons: { icon }, toast, calc, overlays, api, share, view, favorites };
 const registry = createPanelRegistry({ container: document.getElementById('panels'), store, ctx });
 registry.register(PANELS);
 renderCredits(document.getElementById('credits'), CONFIG);
 // オフラインの印、端末への保存とホーム画面への追加の案内（0.17.0〜）
 createOffline({ el: document.getElementById('app'), store, config: CONFIG });
-mountAppInfo({ el: document.getElementById('credits'), config: CONFIG, toast, storage });
-createSearchBox({ el: document.getElementById('search'), store, config: CONFIG, api, toast });
+mountAppInfo({ el: document.getElementById('credits'), config: CONFIG, toast, storage, store, getMap: () => mapRef });
+searchBox = createSearchBox({ el: document.getElementById('search'), store, config: CONFIG, api, toast });
 createMapPick({ el: document.getElementById('app'), store, sheet });
 if (shared.location || shared.datetime || shared.subject || shared.target) {
   const extra = [shared.subject && '被写体の向き', shared.target && '被写体の場所'].filter(Boolean).join('・');
@@ -170,6 +185,8 @@ calc
   });
 
 // 5. 地図
+let viewTimer = 0;
+const isView = (v) => v && [v.lat, v.lon, v.zoom].every((n) => typeof n === 'number' && Number.isFinite(n)) && Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180;
 createMapView({
   container: document.getElementById('map'),
   config: CONFIG,
@@ -177,6 +194,12 @@ createMapView({
   toast,
   coveredHeight: () => sheet.coveredHeight(),
   initialZoom: shared.zoom,
+  // 前回の地図の中心と拡大率（0.18.0〜）。動かし終えるたびに少し待って端末に覚える
+  lastView: isView(saved.settings.mapView) ? saved.settings.mapView : null,
+  onViewChange: (v) => {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(() => storage.save({ settings: { ...storage.load().settings, mapView: v } }), 800);
+  },
 })
   .then(({ map, ml, setPitch }) => {
     mapRef = map;

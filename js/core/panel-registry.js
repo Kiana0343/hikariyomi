@@ -16,7 +16,7 @@
 //     onOpenChange(open, ctx) {}, // 見出しで畳んだ・開いたとき（省略可）。開いたときは、このあと update も呼ばれる
 //   }
 //
-// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api, share, view, setSummary }
+// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api, share, view, favorites, setSummary }
 //   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位・天気の値の読み取り
 //   overlays … 地図に線や点を描く窓口（js/map/overlays.js）。ctx.overlays.set(パネルの id, { origin, items })
 //   api      … データ取得層（js/api/index.js）。天気など、外のサービスへの問い合わせ

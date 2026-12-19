@@ -1,7 +1,8 @@
 // お気に入りの管理画面（0.17.0〜）。検索欄のお気に入りの見出しの「管理」から開きます。
 //
 //   const manager = createFavoritesManager({ el, store, config, toast, onPick });
-//   manager.open();
+//   manager.open();        // 一覧のはじめから
+//   manager.open(id);      // その地点の行へ移り、名前の欄を選ぶ（地点パネルの「名前・メモを直す」。0.18.0〜）
 //
 //   - 名前・メモを直す（打つたびに少し待って保存）
 //   - ↑↓ で並べ替える（指で引っぱるより、iPhone で確実に動かせるため）。並びは検索欄の一覧と同じ
@@ -43,12 +44,20 @@ export function createFavoritesManager({ el, store, config, toast, onPick }) {
   let lastFocus = null;
   let editing = false; // 自分で名前・メモを書き換えている間は、一覧を作り直さない（打っている欄が消えないように）
 
-  function open() {
+  function open(id = null) {
     lastFocus = document.activeElement;
     root.hidden = false;
     document.documentElement.classList.add('has-modal');
     render();
-    $('.fm__close').focus();
+    const li = id ? [...list.children].find((x) => x.dataset.id === id) : null;
+    if (!li) {
+      $('.fm__close').focus();
+      return;
+    }
+    for (const x of list.querySelectorAll('.is-focus')) x.classList.remove('is-focus');
+    li.classList.add('is-focus');
+    li.scrollIntoView({ block: 'center' });
+    li.querySelector('.fm__name').focus({ preventScroll: true });
   }
   function close() {
     root.hidden = true;

@@ -24,15 +24,17 @@ function loadCss(href) {
 // 地図を動かさない地点の選び方（地図をタップしたときは、その場所が既に見えているので動かさない）
 const STAY_SOURCES = new Set(['tap']);
 
-export async function createMapView({ container, config, store, toast, coveredHeight, initialZoom }) {
+export async function createMapView({ container, config, store, toast, coveredHeight, initialZoom, lastView = null, onViewChange = null }) {
   loadCss(config.cdn.maplibreCss);
   const ml = await import(config.cdn.maplibreJs);
 
-  // 最初の表示：地点が決まっていれば（共有URL・前回の地点）そこを、なければ既定の場所
+  // 最初の表示：共有URLの地点ならそこを。そうでなければ前回の地図の中心・拡大率（lastView、0.18.0〜）、
+  // それも無ければ前回の地点、なければ既定の場所
   const start = store.get().location;
-  const lat = start?.lat ?? config.defaultView.lat;
-  const lon = start?.lon ?? config.defaultView.lon;
-  const zoom = initialZoom ?? (start ? config.geocode.flyToZoom : config.defaultView.zoom);
+  const useLast = lastView && start?.source !== 'url';
+  const lat = useLast ? lastView.lat : (start?.lat ?? config.defaultView.lat);
+  const lon = useLast ? lastView.lon : (start?.lon ?? config.defaultView.lon);
+  const zoom = initialZoom ?? (useLast ? lastView.zoom : start ? config.geocode.flyToZoom : config.defaultView.zoom);
   const map = new ml.Map({
     container,
     style: buildStyle(config, store.get().basemap, store.get().mapAppearance),
@@ -97,6 +99,14 @@ export async function createMapView({ container, config, store, toast, coveredHe
   };
   store.subscribe(apply);
   apply(store.get(), null);
+
+  // 地図を動かし終えたら、中心と拡大率を知らせる（端末に覚えて、次に開いたときに同じ見え方にする）
+  if (onViewChange) {
+    map.on('moveend', () => {
+      const c = map.getCenter();
+      onViewChange({ lat: Number(c.lat.toFixed(6)), lon: Number(c.lng.toFixed(6)), zoom: Number(map.getZoom().toFixed(2)) });
+    });
+  }
 
   const setPitch = (deg) => {
     const p = Math.max(0, Math.min(60, Number(deg) || 0));
