@@ -53,7 +53,7 @@ export function createLightSection() {
       el.querySelector('.lt-slot-list').innerHTML = `
         <h3 class="sub">区分と時刻</h3>
         <ol class="lt-list"></ol>
-        <p class="note">帯や一覧を押すと、その時刻に移ります。区分は太陽の中心の高さで決めています：ゴールデンアワー −4°〜+6°、ブルーアワー −6°〜−4°、航海薄明 −12°〜−6°、天文薄明 −18°〜−12°（設定は js/config.js の sunPhases）。</p>`;
+        <p class="note">帯や一覧を押すと、その時刻に移ります。</p>`;
 
       this.$ = (sel) => el.querySelector(sel);
       this.cache = { key: null };

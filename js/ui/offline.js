@@ -9,6 +9,7 @@
 //
 // 保存した返事が使われたことは、js/api/http.js が window の 'hikariyomi:saved-data' で知らせる。
 
+import { moreHtml, bullets } from './more.js';
 import { icon } from './icons.js';
 
 export function createOffline({ el, store, config }) {
@@ -126,10 +127,10 @@ export function mountAppInfo({ el, config, toast, storage, store, getMap }) {
   sec.className = 'app-info';
   sec.innerHTML = `
     <h2>オフラインと端末への保存</h2>
-    <p>一度開いたアプリのファイル、見た地図・標高、取得した天気などの予報は、この端末に保存されます。電波が無いところでは、その分で表示します（予報は取得した時刻を書きます）。お気に入りと設定も、この端末に保存しています。</p>
+    <p>見た地図や予報は端末に保存され、電波が無いところでも表示できます。</p>
     <p class="app-info__usage">保存している数を調べています…</p>
     <h3 class="app-info__sub">行き先の地図を先に保存する</h3>
-    <p>撮影に出る前に、行き先が画面に入るように地図を動かして押すと、その範囲の地図をこの端末に入れます（今の拡大率から2段階細かいところまで。表示中の背景地図。OpenStreetMap は利用方針のため保存できません）。山の影を見る地点は、山と建物の影パネルを一度開くと標高も保存されます。</p>
+    <p>行き先が画面に入るように地図を動かしてから押します。</p>
     <div class="app-info__btns">
       <button type="button" class="btn btn--primary" data-area-save>${icon('importFile', 16)}いま見えている範囲の地図を保存</button>
     </div>
@@ -139,6 +140,15 @@ export function mountAppInfo({ el, config, toast, storage, store, getMap }) {
       <button type="button" class="btn" data-clear="area">保存した範囲の地図を消す</button>
       <button type="button" class="btn" data-clear="data">予報の保存を消す</button>
     </div>
+    ${moreHtml(
+      bullets([
+        '保存するのは、一度開いたアプリのファイル・見た地図と標高・取得した天気などの予報。予報は取得した時刻を書いて表示する',
+        'お気に入りと設定も、この端末に保存している（サーバーには送らない）',
+        '「範囲の地図を保存」は、今の拡大率の2段階手前から2段階細かいところまで。表示中の背景地図を保存する（OpenStreetMap は利用方針のため保存できない）',
+        '山の影を見る地点は、山と建物の影パネルを一度開くと標高も保存される',
+      ]),
+      { title: 'くわしく（保存するもの）' },
+    )}
     <div class="app-info__install" hidden>
       ${icon('addHome', 20)}
       <div><b>ホーム画面に追加すると、アプリのように使えます</b>（画面が広くなり、電波が無いところでも開けます）

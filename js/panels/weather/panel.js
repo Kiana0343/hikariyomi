@@ -16,7 +16,8 @@ import { cloudLayersSvg, cloudDaySvg } from '../../ui/cloud-figure.js';
 import { PHASE_STYLE } from '../../ui/light-band.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { dayRange, formatTime, formatDate, formatShortDateTime, zonedParts, zonedDate } from '../../core/time.js';
-import { createCautionsSection } from './cautions-section.js';
+import { createCautionsSection, CAUTIONS_MORE } from './cautions-section.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 
 const MIN = 60000;
 const RETRY_AFTER_ERROR_MS = 60000; // 失敗したあと、自動で取り直すまでの間隔
@@ -102,21 +103,29 @@ export default {
         <div class="wx-table-wrap" tabindex="0" aria-label="1時間ごとの天気の表（横にスクロールできます）">
           <table class="wx-table"></table>
         </div>
-        <p class="note">時刻を押すと、その時刻に移ります。時刻の下の色はその時刻の光（色帯と同じ色）。降水量は「その時刻までの1時間」の量、風の矢印は風が吹いていく向き、視程の 20+ は 20km 以上です。表示中の時刻にいちばん近い毎正時の計算値を出しています。</p>
+        <p class="note">時刻を押すと、その時刻に移ります。</p>
       </div>
       <section class="ct-slot" aria-label="撮影の注意"></section>
       <div class="wx-foot">
-        <p class="note wx-models"></p>
-        <p class="note wx-notice">${escapeHtml(ctx.config.weather.notice)}</p>
-        <p class="note wx-official">${ctx.config.weather.officialLinks
-          .map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`)
-          .join('　')}</p>
-        <p class="note wx-grid"></p>
+        ${shortNotice(escapeHtml(ctx.config.weather.shortNotice))}
+        <p class="note wx-fetched"><span class="wx-fetched__text"></span> <button type="button" class="wx-reload">取り直す</button></p>
+        ${moreHtml(
+          `<h4>表の見かた</h4>${bullets([
+            '時刻の下の色は、その時刻の光（色帯と同じ色）',
+            '降水量は「その時刻までの1時間」の量。風の矢印は風が<b>吹いていく</b>向き。視程の 20+ は 20km 以上',
+            '表示中の時刻にいちばん近い、毎正時の計算値',
+          ])}<h4>撮影の注意の決め方</h4>${bullets(CAUTIONS_MORE)}<h4>使った値</h4>
+          <p class="note wx-models"></p>
+          <p class="note wx-grid"></p>
+          <h4>注意</h4>${bullets([escapeHtml(ctx.config.weather.notice)])}
+          <p class="note wx-official">${ctx.config.weather.officialLinks
+            .map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`)
+            .join('　')}</p>`,
+        )}
         <p class="note wx-credit">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
           （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）
         </p>
-        <p class="note wx-fetched"><span class="wx-fetched__text"></span> <button type="button" class="wx-reload">取り直す</button></p>
       </div>`;
 
     this.$ = (sel) => el.querySelector(sel);

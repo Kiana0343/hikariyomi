@@ -12,6 +12,7 @@ import { icon } from '../../ui/icons.js';
 import { glowFigureSvg } from '../../ui/glow-figure.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 import { dayRange, formatTime, formatDate, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const EVENTS = [
@@ -66,9 +67,17 @@ export default {
         <p class="note gl-outlook-note"></p>
       </div>
       <div class="gl-foot">
-        <p class="note">期待度は、日の出・日の入りにいちばん近い毎正時の雲の量から計算します。焼けるのは主に中層・高層の雲で、地平線の下の太陽が下から照らします。上空の雲がほどよくあり、撮影地の低い雲が少なく、太陽の方角の地平線近く（光の通り道）が晴れているほど高くなります。朝焼けは日の出の前、夕焼けは日の入りの後の 10〜30 分ごろが見ごろです。</p>
-        <p class="note gl-notice">${escapeHtml(config.hints.notice)}</p>
-        <p class="note gl-path"></p>
+        ${shortNotice(escapeHtml(config.hints.shortNotice))}
+        ${moreHtml(
+          `<h4>期待度の決め方</h4>${bullets([
+            '日の出・日の入りにいちばん近い、毎正時の雲の量から計算',
+            '焼けるのは主に<b>中層・高層の雲</b>。地平線の下の太陽が下から照らす',
+            '上空の雲がほどよくあり、撮影地の<b>低い雲が少なく</b>、太陽の方角の地平線近く（<b>光の通り道</b>）が晴れているほど高い',
+            '見ごろは、朝焼けは日の出の前、夕焼けは日の入りの後の <b>10〜30 分</b>ごろ',
+            '日ごとの一覧の光の通り道は、どの日も表示中の日の方角で見ている（方角は1日に1°ほどしか変わらない）',
+          ])}<p class="note gl-path"></p><h4>注意</h4>${bullets([escapeHtml(config.hints.notice)])}`,
+          { title: 'くわしく（期待度の決め方・注意）' },
+        )}
         <p class="note">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
           （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）・
@@ -285,7 +294,7 @@ export default {
     if (th) wrap.scrollLeft = Math.max(0, th.offsetLeft - wrap.clientWidth / 2 + th.offsetWidth / 2);
 
     this.$('.gl-outlook-note').textContent = pathPoints
-      ? '押すと、その日の日の出・日の入りに移ります。光の通り道は、どの日も表示中の日の方角で見ています（方角は1日に1°ほどしか変わりません）。'
-      : '押すと、その日の日の出・日の入りに移ります。光の通り道（太陽の方角の雲）は入っていません。';
+      ? '押すと、その日の日の出・日の入りに移ります。'
+      : '押すと、その日の日の出・日の入りに移ります。光の通り道の雲は入っていません。';
   },
 };

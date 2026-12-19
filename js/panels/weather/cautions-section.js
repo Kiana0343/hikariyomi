@@ -7,6 +7,7 @@
 //
 // 計算は ctx.calc.cautions（js/calc/cautions.js）、帯の図は js/ui/hint-strip.js、天気は ctx.api.weather（天気パネルと同じ返事を使い回す）。
 // しきい値は js/config.js の cautions。新しい注意（霧など）を足すときは KINDS に1つ足します。
+// 決め方の説明は、天気パネルの「くわしく」に入れています（0.18.3〜。CAUTIONS_MORE）。
 // 畳んだときの要点は、注意が要るときだけ天気パネルの要点に足します（onSummary で天気パネルに知らせる）。
 
 import { icon } from '../../ui/icons.js';
@@ -40,6 +41,13 @@ const KINDS = [
       '風の弱まる瞬間を待つか、シャッター速度を上げる',
     ],
   },
+];
+
+// 天気パネルの「くわしく」に入れる、撮影の注意の決め方
+export const CAUTIONS_MORE = [
+  '<b>レンズの曇り</b>：気温と露点（空気中の水分が水滴になる温度）の差で見る。差が小さいほど曇りやすい',
+  '晴れて風の弱い夜は、レンズが空気より 1〜3℃ 冷えるので、その分も足して判定',
+  '<b>三脚ブレ</b>：地上 10m の風速と突風で見る。三脚の高さでは弱めのことが多いが、尾根・海辺・橋の上では強いことがある',
 ];
 
 export function createCautionsSection({ onSummary = () => {} } = {}) {
@@ -88,9 +96,7 @@ export function createCautionsSection({ onSummary = () => {} } = {}) {
 
           <div class="ct-tips"></div>
         </div>
-        <div class="ct-foot">
-          <p class="note">レンズの曇り：気温と露点（空気中の水分が水滴になる温度）の差で見ます。差が小さいほど曇りやすく、晴れて風の弱い夜はレンズが空気より 1〜3℃ 冷えるので、その分も足して判定します。三脚ブレ：地上 10m の風速と突風で見ます。三脚の高さでは弱めのことが多い一方、尾根・海辺・橋の上では強いことがあります。</p>
-        </div>`;
+`;
 
       this.$ = (sel) => el.querySelector(sel);
       this.view = { lightKey: null, light: null };

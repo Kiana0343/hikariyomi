@@ -13,6 +13,7 @@ import { profileFigureSvg } from '../../ui/profile-figure.js';
 import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { escapeHtml } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 import { dayRange, formatDate, formatTime, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const KINDS = [
@@ -77,7 +78,6 @@ export default {
 
         <h3 class="sub">空気の縦の断面（表示中の時刻）</h3>
         <figure class="fig fg-fig"></figure>
-        <p class="note fg-elev"></p>
 
         <h3 class="sub">1日の時間帯</h3>
         <figure class="fig">
@@ -91,9 +91,18 @@ export default {
         <ul class="fg-runs"></ul>
       </div>
       <div class="fg-foot">
-        <p class="note">雲海は、低いところにたまった霧や雲（湿度がほぼ100%の層）を、その上から見下ろす景色です。上に暖かく乾いた空気（逆転層）がふたをすると、層が平らに広がります。上空の気温と湿度から層の底と上面を推定し、撮影地の標高と比べています。晴れて風の弱い夜は地面が冷え、明け方に盆地や川沿いで霧ができやすくなります。</p>
-        <p class="note">上空の値は約 11km 四方の平均で、高さの間隔も 200〜300m あります。上面の高さは「おおよそ」で、谷ごとの小さな霧は表せません。4日より先は、さらに粗いモデル（GSM）の値です。</p>
-        <p class="note fg-notice">${escapeHtml(config.hints.notice)}</p>
+        ${moreHtml(
+          `<h4>この地点の値</h4><p class="note fg-elev"></p><h4>見込みの決め方</h4>${bullets([
+            '<b>雲海</b>：低いところにたまった霧や雲（湿度ほぼ100%の層）を、上から見下ろす景色',
+            '上に暖かく乾いた空気（<b>逆転層</b>）がふたをすると、層が平らに広がる',
+            '上空の気温と湿度から層の底と上面を推定し、撮影地の標高と比べる',
+            '晴れて風の弱い夜は地面が冷え、明け方に盆地や川沿いで<b>霧</b>ができやすい',
+          ])}<h4>値の粗さ</h4>${bullets([
+            '上空の値は約 11km 四方の平均、高さの間隔は 200〜300m。上面の高さは「おおよそ」',
+            '谷ごとの小さな霧は表せない。4日より先は、さらに粗いモデル（GSM）の値',
+          ])}`,
+          { title: 'くわしく（この地点の値・見込みの決め方）' },
+        )}
         <p class="note">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
           （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）・

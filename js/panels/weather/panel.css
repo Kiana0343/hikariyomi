@@ -156,7 +156,6 @@
 .wx-models b { font-weight: 700; color: var(--text); }
 .wx-credit a { color: inherit; }
 /* 注意書き（気象庁の推奨：モデルの値であること・大きな誤差がありうること）は少し目立たせる */
-.wx-notice { color: var(--text); }
 .wx-official a { color: inherit; }
 .wx-reload {
   margin-left: 4px;
@@ -229,6 +228,4 @@
 .ct-tiplist { margin: 0; padding-left: 1.3em; font-size: 13px; line-height: 1.6; }
 .ct-tiplist li + li { margin-top: 2px; }
 
-.ct-foot { margin-top: 10px; }
-.ct-foot a { color: inherit; }
 .ct-notice { color: var(--text); }

@@ -17,6 +17,7 @@ import { bodyOverlayItems, sunIconSvg } from '../../ui/sky-overlay.js';
 import { azimuthName, deg } from '../../ui/format.js';
 import { formatTime, formatDate, formatDuration } from '../../core/time.js';
 import { createLightSection } from './light-section.js';
+import { moreHtml, bullets } from '../../ui/more.js';
 
 // グラフの背景の帯（太陽の高さで区切る）
 function bands(ph) {
@@ -73,8 +74,21 @@ export default {
       </figure>
 
       <div class="lt-slot-list"></div>
-      <p class="note">日の出入りは標高0mの平らな地平線で計算した暦の時刻です。山や建物に隠れる分を入れた時刻は、色帯の下（山の影・建物の影を入れたとき）と「山と建物の影」パネルにあります。</p>
-      <p class="note map-key"><i class="map-key__line is-sun-now"></i>地図の金色の太い線は、表示中の時刻の太陽の向き（地平線の下では点線）。<i class="map-key__line is-sun-thin"></i>細い線は日の出・日の入りの向き、弧は1日の通り道です。弧は空を真上から見た図で、地点に近いほど太陽が高く、円のふちが地平線です。</p>`;
+      ${moreHtml(
+        `<h4>時刻</h4>${bullets([
+          '日の出・日の入りは、標高0mの平らな地平線での<b>暦の時刻</b>',
+          '山や建物に隠れる分は、色帯の下のボタンか「山と建物の影」パネルで',
+        ])}<h4>光の区分（太陽の中心の高さ）</h4>${bullets([
+          '<b>ゴールデンアワー</b> −4°〜+6°',
+          '<b>ブルーアワー</b> −6°〜−4°',
+          '<b>航海薄明</b> −12°〜−6°・<b>天文薄明</b> −18°〜−12°',
+        ])}<h4>地図の線</h4>${bullets([
+          '<i class="map-key__line is-sun-now"></i><b>太い金色</b>：表示中の太陽の向き（地平線の下は点線）',
+          '<i class="map-key__line is-sun-thin"></i><b>細い線</b>：日の出・日の入りの向き',
+          '<b>弧</b>：1日の通り道。地点に近いほど高く、円のふちが地平線',
+        ])}`,
+        { title: 'くわしく（時刻の決め方・地図の線）' },
+      )}`;
 
     this.light = createLightSection();
     this.light.mount(el, ctx);

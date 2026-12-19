@@ -13,6 +13,7 @@
 // 図は js/ui/horizon-figure.js・hint-strip.js。設定は js/config.js の horizon。
 
 import { icon } from '../../ui/icons.js';
+import { moreHtml, bullets } from '../../ui/more.js';
 import { horizonPanoramaSvg, verticalRange } from '../../ui/horizon-figure.js';
 import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { azimuthName, deg, escapeHtml } from '../../ui/format.js';
@@ -59,7 +60,7 @@ export default {
           <button type="button" class="key rg-key" data-ev="moon-set"><span class="key__label">${icon('moonset', 18)}月の入り</span><span class="key__time"></span><span class="key__sub"></span></button>
           <div class="key rg-key" data-ev="moon-len"><span class="key__label">${icon('moon', 18)}月が見える</span><span class="key__time"></span><span class="key__sub"></span></div>
         </div>
-        <p class="note rg-keynote">山の稜線から出る・稜線に隠れる時刻です（押すとその時刻へ）。下の小さな字は、標高0mの平らな地平線で計算した暦の時刻との差です。</p>
+        <p class="note rg-keynote">山の稜線から出る・隠れる時刻（押すとその時刻へ）。小さな字は暦との差。</p>
         <p class="rg-bldg" hidden></p>
 
         <p class="rg-now"></p>
@@ -100,13 +101,22 @@ export default {
           </figcaption>
         </figure>
         <ul class="rg-runs"></ul>
-        <p class="note rg-site"></p>
       </div>
       <div class="rg-foot">
-        <p class="note map-key"><i class="map-key__line is-ridge"></i>このパネルを開いている間、地図の茶色の線で、地平線を作っている山（稜線）の位置を示します。</p>
-        <p class="note">稜線は、地点から 0.5° ごとの方向に ${Math.round(config.horizon.bands[config.horizon.bands.length - 1].toM / 1000)}km 先まで地形を調べ、いちばん高く見える角度を取ったものです。遠くの地形ほど地球の丸みで低く見える分と、光の曲がりで少し持ち上がって見える分を入れています。日の出・日の入りは太陽の上の縁、月の出・月の入りは月の中心が稜線に重なる時刻です（国立天文台の暦と同じ決め方）。</p>
-        <p class="note">ここで計算した山の影は、太陽と光（色帯の斜線）・被写体（向きの部分の「山の影」の時間帯）・朝焼け・夕焼け（稜線から日が出る時刻）のパネルにも出ます。</p>
-        <p class="note">${escapeHtml(config.horizon.notice)}</p>
+        <p class="note map-key"><i class="map-key__line is-ridge"></i>地図の茶色の短い線＝地平線を作っている山（稜線）の位置（このパネルを開いている間だけ）</p>
+        ${moreHtml(
+          `<h4>この地点の値</h4><p class="note rg-site"></p><h4>稜線の線</h4>${bullets([
+            `地点から 0.5° ごとの向きに ${Math.round(config.horizon.bands[config.horizon.bands.length - 1].toM / 1000)}km 先まで地形を調べ、<b>いちばん高く見える</b>地形をつないだ線`,
+            '向きが少し変わるだけで、見える山が手前の尾根から奥の山へ跳ぶところでは線を切るので、短い線が並んで見える',
+          ])}<h4>時刻の決め方</h4>${bullets([
+            '遠くの地形ほど地球の丸みで低く見える分と、光の曲がりで少し持ち上がって見える分を入れている',
+            '日の出・日の入りは太陽の<b>上の縁</b>、月の出・月の入りは月の<b>中心</b>が稜線に重なる時刻（国立天文台の暦と同じ決め方）',
+            '小さな字は、標高0mの平らな地平線で計算した暦の時刻との差',
+          ])}<h4>ほかのパネルへ</h4>${bullets([
+            'ここで計算した山の影は、太陽と光（色帯の斜線）・被写体（「山の影」の時間帯）・朝焼け・夕焼け（稜線から日が出る時刻）にも出る',
+          ])}<h4>注意</h4>${bullets([escapeHtml(config.horizon.notice)])}`,
+          { title: 'くわしく（地点の値・稜線の線・時刻の決め方）' },
+        )}
         <p class="note">標高：<a href="https://maps.gsi.go.jp/development/ichiran.html#dem" target="_blank" rel="noopener">国土地理院 標高タイル</a>（基盤地図情報 数値標高モデル）</p>
       </div>`;
 

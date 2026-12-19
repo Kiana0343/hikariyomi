@@ -14,6 +14,7 @@ import { nightFigureSvg } from '../../ui/night-figure.js';
 import { hintStripSvg, timeAtClick } from '../../ui/hint-strip.js';
 import { escapeHtml, azimuthName } from '../../ui/format.js';
 import { createLoader } from '../../core/loader.js';
+import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 import { formatDate, formatTime, formatDuration, formatShortDateTime, zonedParts } from '../../core/time.js';
 
 const STEPS = ['poor', 'fair', 'good', 'high'];
@@ -75,10 +76,19 @@ export default {
         <p class="note st-outlook-note"></p>
       </div>
       <div class="st-foot">
-        <p class="note">星がよく見えるのは、太陽が地平線の下 18° より深い「暗い時間」（天文薄明の終わり〜始まり）です。月が出ていると空が明るくなり、淡い星や天の川が見えにくくなります。天の川の中心（いて座の方向）は、日本では春〜秋の夜、南の低い空に見えます。</p>
-        <p class="note">太陽・月・天の川の中心の位置は天文計算です。雲は気象モデルの全雲量の計算値で、値があるのは数日先までです。街明かりは計算に入っていません。</p>
-        <p class="note st-notice">${escapeHtml(config.hints.notice)}</p>
+        ${shortNotice(escapeHtml(config.hints.shortNotice))}
         <p class="note st-fetched"></p>
+        ${moreHtml(
+          `<h4>段階の決め方</h4>${bullets([
+            '星がよく見えるのは、太陽が地平線の下 18° より深い<b>暗い時間</b>（天文薄明の終わり〜始まり）',
+            '<b>月</b>が出ていると空が明るくなり、淡い星や天の川が見えにくい',
+            '<b>天の川の中心</b>（いて座の方向）は、日本では春〜秋の夜、南の低い空に見える',
+          ])}<h4>値について</h4>${bullets([
+            '太陽・月・天の川の中心の位置は天文計算。雲は気象モデルの全雲量で、数日先まで',
+            '<b>街明かりは入っていない</b>',
+          ])}<h4>注意</h4>${bullets([escapeHtml(config.hints.notice)])}`,
+          { title: 'くわしく（段階の決め方・注意）' },
+        )}
         <p class="note">雲：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）</p>
       </div>`;
 

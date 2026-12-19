@@ -2,6 +2,7 @@
 // 1日の高度のグラフ、いまの方位角・高度とコンパス、次の新月・満月など。地図には月の向きと1日の軌道を描きます。
 // 計算は ctx.calc.moon（js/calc/moon.js）、図は js/ui/ の部品、地図は ctx.overlays を使います。
 
+import { moreHtml, bullets } from '../../ui/more.js';
 import { icon } from '../../ui/icons.js';
 import { compassSvg } from '../../ui/compass.js';
 import { altitudeChartSvg, chartMax } from '../../ui/altitude-chart.js';
@@ -58,8 +59,17 @@ export default {
 
       <h3 class="sub">これからの満ち欠け</h3>
       <ul class="moon__next"></ul>
-      <p class="note">月齢・輝面比は表示中の時刻の値です（国立天文台の暦の月齢は、その日の正午の値です）。月の出入りは月の中心が地平線に重なる時刻で、標高0mの平らな地平線で計算しています（山に隠れる分は「山と建物の影」パネル）。</p>
-      <p class="note map-key"><i class="map-key__line is-moon-now"></i>地図の青い太い線は表示中の時刻の月の向き、<i class="map-key__line is-moon-thin"></i>細い線は月の出・月の入りの向き、弧は1日の通り道です（地点に近いほど高い）。</p>`;
+      ${moreHtml(
+        `${bullets([
+          '月齢・輝面比は<b>表示中の時刻</b>の値（国立天文台の暦の月齢は正午の値）',
+          '月の出入りは、月の中心が標高0mの平らな地平線に重なる時刻。山に隠れる分は「山と建物の影」パネルで',
+        ])}<h4>地図の線</h4>${bullets([
+          '<i class="map-key__line is-moon-now"></i><b>太い青</b>：表示中の月の向き',
+          '<i class="map-key__line is-moon-thin"></i><b>細い線</b>：月の出・月の入りの向き',
+          '<b>弧</b>：1日の通り道（地点に近いほど高い）',
+        ])}`,
+        { title: 'くわしく（月齢・時刻の決め方・地図の線）' },
+      )}`;
 
     this.$ = (sel) => el.querySelector(sel);
     this.cache = { key: null };
