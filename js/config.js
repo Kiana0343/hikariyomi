@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.15.0',
+  version: '0.16.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -78,6 +78,9 @@ export const CONFIG = {
       'horizon-ridge': { type: 'line', color: '#6E4F2C', width: 2, casing: 'rgba(255,255,255,0.75)' },
       // 撮影地と被写体（撮影地と被写体パネル）：2点を結ぶ線。地面が見える区間は実線、手前の地形に隠れる区間は点線
       'target-line': { type: 'line', color: '#1C2230', width: 2.5, casing: 'rgba(255,255,255,0.85)' },
+      // 建物と影（建物と影パネル）：地面の影（type shade：一枚の絵にして opacity の濃さで重ねる）と、建物の立体（type fill-extrusion）
+      'building-shadow': { type: 'shade', color: '#24366A', opacity: 0.42 },
+      building: { type: 'fill-extrusion', color: '#DCCDAE', opacity: 0.95 },
     },
     // 地図を暗くしているときに上書きする色（書いた項目だけ styles を上書き）。暗い地図の上でも見えるように
     themeStyles: {
@@ -95,6 +98,8 @@ export const CONFIG = {
         'subject-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
         'horizon-ridge': { color: '#D9B98F', casing: 'rgba(0,0,0,0.6)' },
         'target-line': { color: '#EDE8DE', casing: 'rgba(0,0,0,0.65)' },
+        'building-shadow': { color: '#000000', opacity: 0.55 },
+        building: { color: '#7A7466' },
       },
     },
     dash: [2, 1.6], // 地平線の下にあるとき（点線）の模様：線の太さに対する倍率
@@ -273,6 +278,36 @@ export const CONFIG = {
     justRatio: 0.35, // 差が天体の半径のこの割合以内なら「頂上にぴったり」（◎）。半径以内なら「頂上にかかる」（○）、それより大きければ「少しずれる」（△）
     brightSunDeg: -6, // 月の時刻に太陽がこれより高ければ「空が明るい」（市民薄明より明るい）
     listMax: 40, // 一覧に出す数の上限
+  },
+
+  // 建物と影（PLATEAU の3D都市モデル。通信 js/api/plateau.js・b3dm.js、計算 js/calc/buildings.js、表示 js/panels/buildings/）
+  //   ピンのまわりの建物を読み込み、地図に建物（立体にもできる）と、表示中の時刻の影を描く。
+  //   どの市区町村のデータがあるかは、PLATEAU のデータカタログ（GraphQL）で毎回調べる（配信は試験運用で、URL が変わることがあるため）
+  buildings: {
+    // 緯度・経度 → 市区町村コード（国土地理院の逆ジオコーダー）。コードは先頭の0が無いことがあるので5桁にそろえて使う
+    reverseGeocodeUrl: 'https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress',
+    catalogUrl: 'https://api.plateauview.mlit.go.jp/datacatalog/graphql', // PLATEAU データカタログ API（キー不要）
+    catalogCacheMin: 24 * 60, // 同じ市区町村のカタログはこの分数のあいだ使い回す
+    radiusM: 500, // ピンからこの距離（m）までの建物を読み込む
+    maxTiles: 40, // 1回に読む 3D Tiles のファイル（b3dm）の上限（多すぎるときは、ピンに近いものから）
+    maxBytes: 60 * 1024 * 1024, // 1回に読むデータ量の上限（これを超えたら、残りは読まない）
+    concurrency: 4, // 同時に取りにいく数
+    timeoutSec: 30,
+    // 建物のデータが Draco という形式で圧縮されているときに、それを開く部品（必要なときだけ読み込む）
+    draco: {
+      wrapper: 'https://cdn.jsdelivr.net/gh/google/draco@1.5.7/javascript/draco_wasm_wrapper.js',
+      wasm: 'https://cdn.jsdelivr.net/gh/google/draco@1.5.7/javascript/draco_decoder.wasm',
+    },
+    // 影の計算
+    minSunAltDeg: 0.5, // 太陽の中心がこれより低いときは影を描かない（影が長くなりすぎるため。日の入りの直前）
+    shadowReachM: 700, // 影はピンからこの距離（m）の四角の中まで描く（地図の絵の範囲）
+    shadowPx: 2048, // 影の絵の大きさ（px）。1400m 四方なら 1px ≒ 0.7m
+    sampleMin: 2, // 地点が建物の影かどうかを調べる間隔（分）。境目は1秒の細かさまで詰める
+    // 地図の色は mapOverlay.styles の building（立体）・building-shadow（影）
+    pitchDeg: 55, // 「立体で見る」で地図を傾ける角度
+    // データの選び方：LOD1（箱の形。軽い）→ LOD2（屋根の形まで）。同じ LOD ならテクスチャなし（軽い）を先に
+    lodOrder: [1, 2, 3],
+    notice: 'PLATEAU の3D都市モデル（建物の形と高さ）から計算しています。地面は平らとして影を落としています（坂や段差、木・看板・電柱・データの年度より後に建った建物は入っていません）。建物の高さは航空測量の値で、屋根の形は LOD1 では平らな箱として扱います。',
   },
 
   // 大気質（通信 js/api/air.js）。Open-Meteo の Air Quality API（元のデータは Copernicus 大気監視サービス CAMS）
@@ -549,9 +584,17 @@ export const CONFIG = {
     { name: '地理院タイル（標準地図・淡色地図・航空写真）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html' },
     { name: 'OpenStreetMap', by: '© OpenStreetMap contributors（ODbL）', url: 'https://www.openstreetmap.org/copyright' },
     { name: 'MapLibre GL JS 6.22.0', by: 'BSD 3-Clause License', url: 'https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/LICENSE.txt' },
+    { name: 'Draco 1.5.7', by: 'Apache License 2.0（圧縮された建物データを開くときだけ読み込む）', url: 'https://github.com/google/draco/blob/1.5.7/LICENSE' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
+    { name: '逆ジオコーダー', by: '国土地理院（建物と影：地点の市区町村を調べる）', url: 'https://maps.gsi.go.jp/' },
     { name: '標高タイル（地点の標高・山の稜線・2点の断面）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
+    {
+      name: '3D都市モデル（Project PLATEAU）',
+      by: '国土交通省。建物の形と高さを加工して作成（建物と影）',
+      url: 'https://www.mlit.go.jp/plateau/site-policy/',
+      license: { label: 'CC BY 4.0 互換', url: 'https://www.mlit.go.jp/plateau/site-policy/' },
+    },
     {
       name: 'Weather data by Open-Meteo.com',
       by: '天気（気象庁モデルほかの計算値）。非商用の無料枠で利用',

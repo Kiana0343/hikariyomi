@@ -16,10 +16,11 @@
 //     onOpenChange(open, ctx) {}, // 見出しで畳んだ・開いたとき（省略可）。開いたときは、このあと update も呼ばれる
 //   }
 //
-// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api, share, setSummary }
+// ctx（パネルに渡す道具箱）: { config, store, icons, toast, calc, overlays, api, share, view, setSummary }
 //   calc     … 計算層（js/calc/index.js）。太陽・月・地図上の距離と方位・天気の値の読み取り
 //   overlays … 地図に線や点を描く窓口（js/map/overlays.js）。ctx.overlays.set(パネルの id, { origin, items })
 //   api      … データ取得層（js/api/index.js）。天気など、外のサービスへの問い合わせ
+//   view     … 地図の見え方：view.setPitch(度) で地図を傾ける（0 で真上から）、view.pitch() で今の傾き（js/map/map-view.js）
 //   isOpen() … このパネルが今開いているか（重いデータを開いたときだけ取りにいく、などに使う）
 //   setSummary(text, { tone, figure }) … 畳んだときに見出しの下に出す「要点の1行」（省略可）
 //       text   … 短い文（例：'晴れ 12℃・降水 10%'）。null や '' で消す

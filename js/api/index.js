@@ -16,6 +16,10 @@
 //     … 地点のまわり（150km 先まで）の標高をまとめて読み込み、どこの標高でも引ける道具を返す（山の稜線。js/api/elevation.js）
 //   ctx.api.elevation.section(from, to, { onProgress })
 //     … 撮影地と被写体を結ぶ線の標高を読み込む（地形の断面・見通し。js/api/elevation.js）
+//   ctx.api.buildings.find({ lat, lon })
+//     … 地点の市区町村に PLATEAU の建物データがあるか（国土地理院の逆ジオコーダー＋PLATEAU データカタログ。js/api/plateau.js）
+//   ctx.api.buildings.load({ lat, lon }, dataset, { onProgress })
+//     … 地点のまわりの建物（3D Tiles の b3dm）を読み、建物ごとの三角形にする（js/api/plateau.js・b3dm.js）
 //   ctx.api.geocode.search('富士山')
 //     … 地名検索（国土地理院。js/api/geocode.js）。[{ name, lat, lon, kind }]
 //
@@ -26,6 +30,7 @@ import { fetchElevation, fetchSection, fetchTerrain } from './elevation.js';
 import { fetchAirQuality } from './air.js';
 import { fetchMarine } from './marine.js';
 import { searchPlaces } from './geocode.js';
+import { findBuildingData, fetchBuildings } from './plateau.js';
 
 export function createApi(config) {
   return {
@@ -47,6 +52,10 @@ export function createApi(config) {
     },
     geocode: {
       search: (query) => searchPlaces(query, config),
+    },
+    buildings: {
+      find: (location) => findBuildingData(location, config),
+      load: (location, dataset, opts) => fetchBuildings(location, dataset, config, opts),
     },
   };
 }

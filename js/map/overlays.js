@@ -18,6 +18,11 @@
 //           // 地図上の座標をそのまま結ぶ線（山の稜線、撮影地と被写体を結ぶ線など）
 //       { type: 'marker', coords: [lon, lat], html: '<svg…>', tone: 'target', key: 'target' },
 //           // 地図上の座標に置く印（被写体の旗など）。html の代わりに label（文字）でもよい
+//       { type: 'extrusion', role: 'building', features: [GeoJSON の Feature（properties.height＝高さ m）] },
+//           // 立体（建物）。地図を傾けると立体に見える。features の並びが前回と同じもの（===）なら描き直さない
+//       { type: 'ground-shade', role: 'building-shadow', reachM: 700, sizePx: 2048, triangles: Float32Array },
+//           // 地面に塗る影。triangles は origin を原点にした平面の座標（東へ x・北へ y m）の三角形 [x, y × 3] の並び。
+//           // 重なっても濃くならないよう、一枚の絵（canvas）に塗ってから半透明で地図に重ねる。triangles が前回と同じなら描き直さない
 //     ],
 //   });
 //   ctx.overlays.clear('sun');
@@ -30,6 +35,8 @@ import { destination, greatCircle, metersPerPixel } from '../calc/geo.js';
 import { escapeHtml } from '../ui/format.js';
 
 const SOURCE = 'overlays';
+const SHADE_SOURCE = 'overlays-shade'; // 地面の影（canvas の絵）
+const EXT_SOURCE = 'overlays-extrusion'; // 立体（建物）
 const RAY_STEPS = 24; // 長い方向線を、地球の丸みに沿って曲げるための分割数
 
 export function createOverlays({ config }) {
@@ -41,6 +48,14 @@ export function createOverlays({ config }) {
   let frame = 0;
   const markers = new Map(); // 札・印（HTML）の使い回し：key → { marker, el, html }
   let appearance = 'light';
+  // 影の絵（必要になるまで 1px。描くときに大きくする）と、最後に描いた影・立体
+  const shadeCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (shadeCanvas) {
+    shadeCanvas.width = 1;
+    shadeCanvas.height = 1;
+  }
+  let lastShade = null; // { triangles, lat, lon, reachM, sizePx, color }
+  let lastExt = null;
 
   // 表示モードに合わせた role ごとの見た目（styles に themeStyles を重ねる）
   function stylesFor(mode) {
@@ -81,6 +96,35 @@ export function createOverlays({ config }) {
     const roles = Object.entries(stylesFor(appearance));
     const below = opts.belowOpacity;
     const opacity = (s) => ['*', s.opacity ?? 1, ['case', ['get', 'below'], below, 1]];
+    // いちばん下：地面の影（canvas の絵）→ 立体（建物）。線や点はその上に重ねる（建物の上でも太陽の線が見えるように）
+    for (const [role, s] of roles) {
+      if (s.type === 'shade' && shadeCanvas && !map.getSource(SHADE_SOURCE)) {
+        map.addSource(SHADE_SOURCE, { type: 'canvas', canvas: shadeCanvas, coordinates: [[0, 0.001], [0.001, 0.001], [0.001, 0], [0, 0]], animate: false });
+        map.addLayer({
+          id: `ov-${role}`,
+          type: 'raster',
+          source: SHADE_SOURCE,
+          layout: { visibility: 'none' },
+          paint: { 'raster-opacity': s.opacity ?? 0.4, 'raster-fade-duration': 0 },
+        });
+      }
+    }
+    for (const [role, s] of roles) {
+      if (s.type !== 'fill-extrusion') continue;
+      if (!map.getSource(EXT_SOURCE)) map.addSource(EXT_SOURCE, { type: 'geojson', data: empty() });
+      map.addLayer({
+        id: `ov-${role}`,
+        type: 'fill-extrusion',
+        source: EXT_SOURCE,
+        paint: {
+          'fill-extrusion-color': s.color,
+          'fill-extrusion-height': ['get', 'height'],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': s.opacity ?? 0.9,
+          'fill-extrusion-vertical-gradient': true,
+        },
+      });
+    }
     // ふち取り → 線 → 点 の順に重ねる
     for (const [role, s] of roles) {
       if (s.type !== 'line' || !s.casing) continue;
@@ -149,8 +193,15 @@ export function createOverlays({ config }) {
       } else if (s.type === 'circle') {
         paint(`ov-${role}`, 'circle-color', s.color);
         paint(`ov-${role}`, 'circle-stroke-color', s.stroke ?? s.color);
+      } else if (s.type === 'fill-extrusion') {
+        paint(`ov-${role}`, 'fill-extrusion-color', s.color);
+        paint(`ov-${role}`, 'fill-extrusion-opacity', s.opacity);
+      } else if (s.type === 'shade') {
+        paint(`ov-${role}`, 'raster-opacity', s.opacity);
       }
     }
+    lastShade = null; // 影の色も変わるので描き直す
+    schedule();
   }
 
   // 描き直しは1コマ（約1/60秒）に1回にまとめる
@@ -176,6 +227,8 @@ export function createOverlays({ config }) {
     const features = [];
     const htmls = new Map(); // key → { lngLat, html, className, anchor }
     let ringOrigin = null;
+    let shade = null; // { item, origin }
+    let ext = null;
 
     for (const [owner, { origin, items }] of owners) {
       const mpp = metersPerPixel(origin.lat, zoom);
@@ -245,6 +298,14 @@ export function createOverlays({ config }) {
             });
             break;
           }
+          case 'ground-shade': {
+            if (item.triangles) shade = { item, origin };
+            break;
+          }
+          case 'extrusion': {
+            if (Array.isArray(item.features)) ext = item;
+            break;
+          }
           default:
             console.warn(`[overlays] 知らない種類です: ${item.type}`);
         }
@@ -269,6 +330,81 @@ export function createOverlays({ config }) {
 
     map.getSource(SOURCE)?.setData({ type: 'FeatureCollection', features });
     syncMarkers(htmls);
+    renderExtrusion(ext);
+    renderShade(shade);
+  }
+
+  // 立体（建物）：中身が変わったときだけ渡し直す
+  function renderExtrusion(ext) {
+    const data = ext?.features ?? null;
+    if (data === lastExt) return;
+    lastExt = data;
+    map.getSource(EXT_SOURCE)?.setData({ type: 'FeatureCollection', features: data ?? [] });
+  }
+
+  // 地面の影：三角形を一枚の絵にまとめて塗り、地図の四角（origin を中心に reachM 四方）に貼る
+  function renderShade(shade) {
+    const src = map.getSource(SHADE_SOURCE);
+    const role = shade?.item.role ?? 'building-shadow';
+    const layerId = `ov-${role}`;
+    if (!src || !map.getLayer(layerId)) return;
+    if (!shade) {
+      if (lastShade) map.setLayoutProperty(layerId, 'visibility', 'none');
+      lastShade = null;
+      return;
+    }
+    const { item, origin } = shade;
+    const style = stylesFor(appearance)[role] ?? {};
+    const reach = item.reachM ?? 700;
+    const size = item.sizePx ?? 2048;
+    if (
+      lastShade &&
+      lastShade.triangles === item.triangles &&
+      lastShade.lat === origin.lat &&
+      lastShade.lon === origin.lon &&
+      lastShade.reachM === reach &&
+      lastShade.sizePx === size
+    ) {
+      return;
+    }
+    const kx = (Math.PI / 180) * 6371008.8 * Math.cos((origin.lat * Math.PI) / 180);
+    const ky = (Math.PI / 180) * 6371008.8;
+    const corner = (x, y) => [origin.lon + x / kx, origin.lat + y / ky];
+    if (shadeCanvas.width !== size) {
+      shadeCanvas.width = size;
+      shadeCanvas.height = size;
+    }
+    const c2d = shadeCanvas.getContext('2d');
+    c2d.clearRect(0, 0, size, size);
+    c2d.fillStyle = style.color ?? '#000';
+    const k = size / (2 * reach);
+    const t = item.triangles;
+    c2d.beginPath();
+    for (let i = 0; i + 5 < t.length; i += 6) {
+      const ax = (t[i] + reach) * k;
+      const ay = (reach - t[i + 1]) * k;
+      let bx = (t[i + 2] + reach) * k;
+      let by = (reach - t[i + 3]) * k;
+      let cx = (t[i + 4] + reach) * k;
+      let cy = (reach - t[i + 5]) * k;
+      // 向きをそろえる（向きが混ざると、重なったところが塗られずに抜けるため）
+      if ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0) {
+        [bx, cx] = [cx, bx];
+        [by, cy] = [cy, by];
+      }
+      c2d.moveTo(ax, ay);
+      c2d.lineTo(bx, by);
+      c2d.lineTo(cx, cy);
+      c2d.closePath();
+    }
+    c2d.fill('nonzero');
+    src.setCoordinates([corner(-reach, reach), corner(reach, reach), corner(reach, -reach), corner(-reach, -reach)]);
+    // canvas の中身を地図に送り直す（MapLibre の canvas の絵は、play → pause のときに読み直される）
+    src.play?.();
+    src.pause?.();
+    map.setLayoutProperty(layerId, 'visibility', 'visible');
+    map.triggerRepaint();
+    lastShade = { triangles: item.triangles, lat: origin.lat, lon: origin.lon, reachM: reach, sizePx: size };
   }
 
   // 札が画面の外にはみ出すときは、線に沿って中心の方へ寄せる（札の幅を見込んだ余白をとる）

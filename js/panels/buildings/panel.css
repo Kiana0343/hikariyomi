@@ -1,0 +1,56 @@
+/* 建物と影パネルの見た目（図の色は css/figures.css の --bd-…） */
+
+.bd-main[hidden], .bd-status[hidden], .bd-tiltnote[hidden], .bd-legend-ridge[hidden] { display: none; }
+
+.bd-status { margin: 8px 0; font-size: 15px; line-height: 1.6; color: var(--text-sub); }
+.bd-status.is-error { color: var(--c-red); }
+
+/* どのデータか */
+.bd-where { margin: 0 0 8px; }
+.bd-area { font-weight: 700; }
+.bd-meta { font-size: 13px; color: var(--text-sub); }
+
+/* 表示中の時刻：日が当たる・影・夜で左の線の色を変える */
+.bd-now {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--band-golden);
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.bd-now b { font-family: var(--font-num); }
+.bd-now[data-state="shade"] { border-left-color: var(--bd-shadow); }
+.bd-now[data-state="inside"] { border-left-color: var(--bd-bldg-line); }
+.bd-now[data-state="night"] { border-left-color: var(--band-nautical); }
+
+/* 真上から・立体で見る */
+.bd-tools { display: flex; gap: 6px; margin: 0 0 4px; }
+.bd-view { min-height: 38px; padding: 0 12px; font-size: 13px; }
+.bd-view[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-ink); }
+[data-tone="dark"] .bd-view[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+
+.bd-fig { margin-top: 6px; }
+.bd-day svg { display: block; width: 100%; height: auto; cursor: pointer; }
+
+/* 影の時間帯（押すとその時刻へ） */
+.bd-runs { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.bd-runs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 0; }
+.bd-runs li > span { min-width: 5em; font-weight: 700; color: var(--text-sub); }
+.bd-runs em { font-style: normal; color: var(--text-sub); }
+.bd-runs button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--bd-shadow);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 4px 0 0 var(--bd-shadow);
+  cursor: pointer;
+}
+.bd-site { margin-top: 8px; }
+.bd-foot { margin-top: 10px; }
+.bd-foot a { color: inherit; }
