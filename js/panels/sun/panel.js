@@ -137,6 +137,14 @@ export default {
     set('.sun__az', deg(pos.azimuth));
     set('.sun__az-name', azimuthName(pos.azimuth));
     set('.sun__alt', deg(pos.altitude));
+    // 畳んだときの要点：日の出・日の入りと、いまの高さ
+    ctx.setSummary?.(
+      day.polar === 'day'
+        ? '一日中沈まない'
+        : day.polar === 'night'
+          ? '一日中昇らない'
+          : `出 ${day.rise ? formatTime(day.rise.time, tz) : 'なし'}・入り ${day.set ? formatTime(day.set.time, tz) : 'なし'}・高度 ${deg(pos.altitude, 0)}`,
+    );
     $('.sun__compass').innerHTML = compassSvg({
       arc: day.rise && day.set ? { from: day.rise.azimuth, to: day.set.azimuth, className: 'fig-sun' } : null,
       lines: [

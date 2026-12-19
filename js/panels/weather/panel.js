@@ -220,6 +220,7 @@ export default {
       status.hidden = false;
       status.classList.toggle('is-error', Boolean(err && !loading));
       status.textContent = loading ? '天気を取得しています…' : err ? err.message : '';
+      ctx.setSummary?.(loading ? '取得しています…' : err ? '取得できませんでした' : null);
       $('.wx-models').textContent = '';
       $('.wx-grid').textContent = '';
       return;
@@ -236,6 +237,7 @@ export default {
       status.textContent = covered
         ? `この日時の計算値はありません。値があるのは ${formatShortDateTime(covered.from, tz)} から ${formatShortDateTime(covered.to, tz)} までです。`
         : 'この地点の計算値がありません。';
+      ctx.setSummary?.('この日時の計算値はありません');
       this.renderModels(data, ctx);
       return;
     }
@@ -249,6 +251,7 @@ export default {
     const day = dayRange(state.datetime, tz);
     const light = this.lightFor(state, ctx);
     this.renderNow(data, idx, ctx);
+    this.renderSummary(data, idx, ctx);
     this.renderDay(data, day, state.datetime, light, ctx);
     this.renderTable(data, day, idx, light, ctx);
     this.renderModels(data, ctx);
@@ -271,6 +274,16 @@ export default {
       this.view.tableKey = null; // 表の時刻の下の色も描き直す
     }
     return this.view.light;
+  },
+
+  // 畳んだときの要点：天気・気温・降水確率・風
+  renderSummary(data, i, ctx) {
+    const w = ctx.calc.weather;
+    const h = w.hourAt(data, i);
+    const kind = w.weatherKind(h.weather_code);
+    ctx.setSummary?.(`${kind.label} ${num(h.temperature_2m)}℃・降水 ${int(h.precipitation_probability)}%・風 ${num(h.wind_speed_10m)}m/s`, {
+      figure: weatherIconSvg(kind.key, { size: 20, night: h.is_day === 0 }),
+    });
   },
 
   // ===== 表示中の時刻の天気 =====

@@ -174,6 +174,14 @@ export default {
       $('.st-at').textContent = 'この夜は空が十分に暗くなりません';
       $('.st-reasons').innerHTML = '';
     }
+    // 畳んだときの要点：星空の段階と時刻、天の川の中心が見える時間帯
+    const gc = plan.gcWindows?.[0];
+    ctx.setSummary?.(
+      at
+        ? `${at.sky.level.label}（${formatTime(at.time, tz)}${at.chosen ? '' : 'ごろ'}）${gc ? `・天の川 ${formatTime(gc.start, tz)}〜${formatTime(gc.end, tz)}` : ''}`
+        : '空が十分に暗くなりません',
+      { tone: at && (at.sky.level.key === 'high' || at.sky.level.key === 'good') ? 'good' : null },
+    );
 
     // 夜の空の図
     const clouds = wx ? calc.weather.indicesBetween(wx.times, plan.from, plan.to).map((i) => ({ time: wx.times[i], cover: wx.values.cloud_cover?.[i] ?? null })) : null;

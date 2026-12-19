@@ -149,6 +149,11 @@ export default {
     $('.lt-now__next').textContent = next
       ? `次は ${next.label}：${dayMark(next.start)}${formatTime(next.start, tz)} から`
       : '';
+    // 畳んだときの要点：いまの光と、その終わり
+    ctx.setSummary?.(`${cur.label}（〜${dayMark(curEnd)}${formatTime(curEnd, tz)}）`, {
+      tone: cur.key === 'golden' || cur.key === 'blue' ? 'good' : null,
+      figure: `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="3" style="fill:${PHASE_STYLE[cur.key].color}"/></svg>`,
+    });
 
     // ===== 1日の色帯 =====
     const markers = [
