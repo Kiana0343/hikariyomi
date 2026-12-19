@@ -4,8 +4,9 @@
 //
 // - 文字を打ち終わって少し待つと（config.geocode.debounceMs）、ctx.api.geocode.search で候補を探す
 // - 候補・お気に入りを押すと、その場所を地点にする（store.location。地図はそこへ動く）
-// - お気に入りの一覧は store.favorites（並べた順）。ごみ箱を2回押すと消える（1回目は「削除」に変わるだけ）
-// - 見出しの「管理」で、お気に入りの管理画面（名前・メモ・並べ替え・書き出し・読み込み。js/ui/favorites-manager.js）を開く（0.17.0〜）
+// - お気に入りの一覧は store.favorites（並べた順）。押すとその地点へ
+// - 見出しの「管理」で、お気に入りの管理画面（名前・メモ・並べ替え・削除・書き出し・読み込み。js/ui/favorites-manager.js）を開く（0.17.0〜）
+//   消す・直すは管理画面だけで行います（0.18.0〜。前は一覧にもごみ箱があった）
 //
 // 地名や名前は利用者が入れた文字なので、HTML としてではなく文字（textContent）として画面に入れます。
 
@@ -186,30 +187,6 @@ export function createSearchBox({ el, store, config, api, toast }) {
         onPick: () => pick({ lat: f.lat, lon: f.lon, name: f.name }, 'favorite'),
       });
       li.classList.add('is-fav');
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'search__del';
-      del.setAttribute('aria-label', `「${f.name}」をお気に入りから消す`);
-      del.innerHTML = icon('trash', 18);
-      let armed = 0;
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!armed) {
-          // 1回目：押し間違いを防ぐため「削除」に変えるだけ。3秒たつと元に戻る
-          del.classList.add('is-armed');
-          del.textContent = '削除';
-          armed = setTimeout(() => {
-            armed = 0;
-            del.classList.remove('is-armed');
-            del.innerHTML = icon('trash', 18);
-          }, 3000);
-          return;
-        }
-        clearTimeout(armed);
-        store.set({ favorites: store.get().favorites.filter((x) => x.id !== f.id) });
-        toast(`「${f.name}」をお気に入りから消しました`);
-      });
-      li.append(del);
       favList.append(li);
     }
   }
@@ -233,5 +210,5 @@ export function createSearchBox({ el, store, config, api, toast }) {
     return li;
   }
 
-  return { open, close, manageFavorites: () => manager.open() };
+  return { open, close, manageFavorites: (id) => (close(), manager.open(id)) };
 }

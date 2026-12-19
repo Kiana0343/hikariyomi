@@ -13,7 +13,7 @@
 // 太陽・月のパネルや地図の線は、store の変化を受けて描き直されます。
 //
 // スライダーの溝（.tc-slider__band）には、選んだ地点・日付の「光の色帯」（夜→薄明→ブルー→ゴールデン→昼）を描きます。
-// 光の色帯パネルと同じ計算（ctx.calc.light）と同じ色です。地点が未選択のとき・天文ライブラリの読み込み前は無地です。
+// 太陽と光パネルの色帯と同じ計算（ctx.calc.light）と同じ色です。地点が未選択のとき・天文ライブラリの読み込み前は無地です。
 // 戻り値の refreshBand() は、天文ライブラリの読み込みが終わったときに js/main.js が呼びます。
 
 import { zonedParts, zonedDate, formatDate, formatTime } from '../core/time.js';

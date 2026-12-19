@@ -2,7 +2,7 @@
 // パネルの書き方の見本でもあります（決まりごとは js/core/panel-registry.js の説明を参照）。
 //
 // お気に入りは store.favorites に入れます（端末への保存は js/main.js がまとめて行う）。
-// 登録すると、名前とメモを書き込める欄が出ます。書いた内容はその場で保存されます。
+// 登録するとメモと「名前・メモを直す」ボタンが出ます。直すのはお気に入りの管理画面（ctx.favorites.manage、js/ui/favorites-manager.js）。
 
 import { icon } from '../../ui/icons.js';
 import { findFavorite, newFavorite } from '../../core/storage.js';
@@ -47,9 +47,9 @@ export default {
         <button class="btn btn--stack loc__copy" type="button">${icon('copy', 20)}<span>座標をコピー</span></button>
       </div>
       <div class="loc__fav" hidden>
-        <label class="loc__field"><span>名前</span><input class="loc__fav-name" type="text" maxlength="60" enterkeyhint="done"></label>
-        <label class="loc__field"><span>メモ</span><textarea class="loc__fav-memo" rows="2" maxlength="500" placeholder="例：駐車場は北側。冬は凍結に注意"></textarea></label>
-        <p class="note">書いた内容はこの端末に自動で保存されます。お気に入りの一覧は、画面上の検索欄を押すと出ます。</p>
+        <p class="loc__memo" hidden></p>
+        <button class="btn loc__edit" type="button">${icon('edit', 18)}名前・メモを直す</button>
+        <p class="note">名前とメモ、並べ替え、削除は「お気に入りの管理」でまとめて行います（検索欄のお気に入りの「管理」と同じ画面です）。</p>
       </div>`;
 
     const $ = (s) => el.querySelector(s);
@@ -65,8 +65,8 @@ export default {
       favLabel: $('.loc__fav-label'),
       share: $('.loc__share'),
       fav: $('.loc__fav'),
-      favName: $('.loc__fav-name'),
-      favMemo: $('.loc__fav-memo'),
+      memo: $('.loc__memo'),
+      edit: $('.loc__edit'),
     };
     this.removed = null; // 直前に外したお気に入り（もう一度押すとメモごと戻す）
 
@@ -111,27 +111,11 @@ export default {
       ctx.toast(`お気に入りに入れました：${added.name}`);
     });
 
-    // 名前・メモの書き込み：打つたびに少し待って保存
-    let timer = 0;
-    const saveText = () => {
-      clearTimeout(timer);
+    // 名前・メモを直す → お気に入りの管理画面の、この地点の行を開く（0.18.0〜。前はこのパネルに欄があった）
+    this.el.edit.addEventListener('click', () => {
       const { location: loc, favorites } = ctx.store.get();
       const fav = findFavorite(favorites, loc);
-      if (!fav) return;
-      const name = this.el.favName.value.trim() || fav.name;
-      const memo = this.el.favMemo.value.trim();
-      if (name === fav.name && memo === fav.memo) return;
-      ctx.store.set({ favorites: favorites.map((f) => (f.id === fav.id ? { ...f, name, memo } : f)) });
-    };
-    for (const input of [this.el.favName, this.el.favMemo]) {
-      input.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(saveText, 600);
-      });
-      input.addEventListener('change', saveText);
-    }
-    this.el.favName.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') e.currentTarget.blur();
+      if (fav) ctx.favorites?.manage(fav.id);
     });
 
     // 共有：iPhone では共有メニュー（LINE・メッセージなど）、使えないブラウザでは URL をコピー
@@ -176,9 +160,8 @@ export default {
     this.el.favIcon.innerHTML = icon(fav ? 'starFilled' : 'star', 20);
     this.el.favLabel.textContent = fav ? '登録済み' : 'お気に入り';
     this.el.fav.hidden = !fav;
-    // 打っている最中の欄は書き換えない
-    if (fav && document.activeElement !== this.el.favName) this.el.favName.value = fav.name;
-    if (fav && document.activeElement !== this.el.favMemo) this.el.favMemo.value = fav.memo ?? '';
+    this.el.memo.textContent = fav?.memo ?? '';
+    this.el.memo.hidden = !fav?.memo;
 
     // 畳んだときの要点：名前（無ければ緯度・経度）
     ctx.setSummary?.(name || `${formatLat(lat)}　${formatLon(lon)}`, { figure: fav ? icon('starFilled', 14) : '' });

@@ -133,23 +133,6 @@
 .search__item-name { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .search__item-sub { font-size: 12px; color: var(--text-sub); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search__item-sub:empty { display: none; }
-.search__del {
-  flex: none;
-  min-width: var(--tap);
-  padding: 0 8px;
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: transparent;
-  color: var(--text-sub);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.search__del.is-armed { background: var(--c-red); color: #FFFFFF; }
 .search__credit { margin: 6px 14px 4px; font-size: 11px; color: var(--text-sub); }
 .search__credit a { color: inherit; }
 

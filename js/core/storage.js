@@ -18,7 +18,7 @@ const FORMAT_VERSION = 2;
 function emptyData() {
   return {
     v: FORMAT_VERSION,
-    settings: {}, // { theme: 'auto' | 'light' | 'dark', basemap: 'pale', darkMap: true, subject: { mode, az } | null, target: { lat, lon, heightM } | null, panelsOpen: { id: true|false } など }
+    settings: {}, // { theme: 'auto' | 'light' | 'dark', basemap: 'pale', darkMap: true, subject: { mode, az } | null, target: { lat, lon, heightM } | null, panelsOpen: { id: true|false }, mapView: { lat, lon, zoom }（前回の地図の中心と拡大率。0.18.0〜） など }
     favorites: [], // [{ id, name, memo, lat, lon, createdAt, subject? }]（一覧に並べる順。subject は被写体の向き。js/core/favorite-subject.js）
     last: null, // 最後に見た地点 { lat, lon, name? }
   };

@@ -4,6 +4,7 @@
 //   - 雲の層：空を横から見た図で、高層・中層・低層の雲の量を描く
 //   - 1日の雲と降水：横＝時刻、縦＝層の図。上の細い帯は光の色帯（ゴールデンアワーに雲があるかが分かる）
 //   - 1時間ごとの表：横にスクロール。表示中の時刻の列に印。時刻を押すとその時刻へ
+//   - 撮影の注意（目安）：レンズの曇り・三脚ブレ（0.18.0〜。それまでの「撮影の注意」パネル。./cautions-section.js）
 //   - どの項目がどのモデルの値か、値の格子点、注意書きと気象庁へのリンク、出典（Open-Meteo）と取得時刻
 //
 // 通信は ctx.api.weather（js/api/weather.js）、値の読み取りは ctx.calc.weather（js/calc/weather.js）、
@@ -15,6 +16,7 @@ import { cloudLayersSvg, cloudDaySvg } from '../../ui/cloud-figure.js';
 import { PHASE_STYLE } from '../../ui/light-band.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { dayRange, formatTime, formatDate, formatShortDateTime, zonedParts, zonedDate } from '../../core/time.js';
+import { createCautionsSection } from './cautions-section.js';
 
 const MIN = 60000;
 const RETRY_AFTER_ERROR_MS = 60000; // 失敗したあと、自動で取り直すまでの間隔
@@ -102,6 +104,7 @@ export default {
         </div>
         <p class="note">時刻を押すと、その時刻に移ります。時刻の下の色はその時刻の光（色帯と同じ色）。降水量は「その時刻までの1時間」の量、風の矢印は風が吹いていく向き、視程の 20+ は 20km 以上です。表示中の時刻にいちばん近い毎正時の計算値を出しています。</p>
       </div>
+      <section class="ct-slot" aria-label="撮影の注意"></section>
       <div class="wx-foot">
         <p class="note wx-models"></p>
         <p class="note wx-notice">${escapeHtml(ctx.config.weather.notice)}</p>
@@ -123,6 +126,11 @@ export default {
     this.error = null;
     this.token = 0;
     this.view = { tableKey: null, hourIdx: null, lightKey: null, light: null };
+
+    // 撮影の注意（レンズの曇り・三脚ブレ）。注意が要るときは、畳んだときの要点に足す
+    this.wxSummary = null;
+    this.cautions = createCautionsSection({ onSummary: () => this.composeSummary(ctx) });
+    this.cautions.mount(this.$('.ct-slot'), ctx);
 
     // 1日の図を押す → その時刻へ
     this.$('.wx-day').addEventListener('click', (e) => {
@@ -185,6 +193,7 @@ export default {
   },
 
   update(state, ctx) {
+    if (state.location) this.cautions.update(state, ctx);
     const key = this.locKey(state.location, ctx.config);
     const maxAge = ctx.config.weather.cacheMin * MIN;
     // オフラインで保存した予報（data.saved。0.17.0〜）は、1分たったら取り直しを試す
@@ -225,7 +234,7 @@ export default {
       status.hidden = false;
       status.classList.toggle('is-error', Boolean(err && !loading));
       status.textContent = loading ? '天気を取得しています…' : err ? err.message : '';
-      ctx.setSummary?.(loading ? '取得しています…' : err ? '取得できませんでした' : null);
+      this.setWx(ctx, loading ? '取得しています…' : err ? '取得できませんでした' : null);
       $('.wx-models').textContent = '';
       $('.wx-grid').textContent = '';
       return;
@@ -242,7 +251,7 @@ export default {
       status.textContent = covered
         ? `この日時の計算値はありません。値があるのは ${formatShortDateTime(covered.from, tz)} から ${formatShortDateTime(covered.to, tz)} までです。`
         : 'この地点の計算値がありません。';
-      ctx.setSummary?.('この日時の計算値はありません');
+      this.setWx(ctx, 'この日時の計算値はありません');
       this.renderModels(data, ctx);
       return;
     }
@@ -286,9 +295,23 @@ export default {
     const w = ctx.calc.weather;
     const h = w.hourAt(data, i);
     const kind = w.weatherKind(h.weather_code);
-    ctx.setSummary?.(`${kind.label} ${num(h.temperature_2m)}℃・降水 ${int(h.precipitation_probability)}%・風 ${num(h.wind_speed_10m)}m/s`, {
+    this.setWx(ctx, `${kind.label} ${num(h.temperature_2m)}℃・降水 ${int(h.precipitation_probability)}%・風 ${num(h.wind_speed_10m)}m/s`, {
       figure: weatherIconSvg(kind.key, { size: 20, night: h.is_day === 0 }),
     });
+  },
+
+  setWx(ctx, text, opts) {
+    this.wxSummary = text == null ? null : { text, opts };
+    this.composeSummary(ctx);
+  },
+
+  // 天気の要点に、撮影の注意（注意が要るときだけ）を足す
+  composeSummary(ctx) {
+    const wx = this.wxSummary;
+    const ct = this.cautions?.summary;
+    if (!wx && !ct) return ctx.setSummary?.(null);
+    const text = [wx?.text, ct?.text].filter(Boolean).join('・');
+    ctx.setSummary?.(text, { ...(wx?.opts || {}), ...(ct ? { tone: 'warn' } : {}) });
   },
 
   // ===== 表示中の時刻の天気 =====

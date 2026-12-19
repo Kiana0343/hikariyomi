@@ -54,14 +54,14 @@ export function createOffline({ el, store, config }) {
 }
 
 // サービスワーカーに頼んで、返事を待つ
-function ask(msg) {
+function ask(msg, timeoutMs = 5000) {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
   return navigator.serviceWorker.ready.then(
     (reg) =>
       new Promise((resolve) => {
         if (!reg.active) return resolve(null);
         const ch = new MessageChannel();
-        const timer = setTimeout(() => resolve(null), 5000);
+        const timer = setTimeout(() => resolve(null), timeoutMs);
         ch.port1.onmessage = (e) => {
           clearTimeout(timer);
           resolve(e.data);
@@ -77,8 +77,10 @@ export const storageUsage = () => ask({ type: 'usage' });
 export const clearStorage = (what) => ask({ type: 'clear', what });
 
 // ===== シートのいちばん下（出典の上）：端末への保存と、ホーム画面への追加の案内 =====
-//   mountAppInfo({ el, config, toast, storage })
+//   mountAppInfo({ el, config, toast, storage, store, getMap })
 //     - 保存している数（地図・標高・予報・アプリのファイル）と、地図・予報の保存を消すボタン
+//     - 「いま見えている範囲の地図を保存」（0.18.0〜）：撮影に出る前に、行き先の地図をまとめて端末に入れておく。
+//       今の拡大率から config.offline.areaExtraZoom 段階先まで（上限 areaMaxTiles 枚）。OSM は利用方針に合わせて保存しない
 //     - iPhone の Safari などで開いているとき（ホーム画面のアプリでないとき）は、ホーム画面に追加する手順。
 //       iPhone の Safari で初めて開いたときは、1回だけ短いお知らせも出す（端末に「出した」と覚える）
 
@@ -86,15 +88,55 @@ export function isStandalone() {
   return window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true;
 }
 
-export function mountAppInfo({ el, config, toast, storage }) {
+// 地図の範囲にかかるタイルの URL（拡大率 zFrom〜zTo）
+export function tilesForBounds(template, bounds, zFrom, zTo) {
+  const urls = [];
+  const lat2y = (lat, z) => {
+    const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+    return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
+  };
+  const lon2x = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
+  for (let z = zFrom; z <= zTo; z++) {
+    const n = 2 ** z;
+    const x0 = Math.max(0, lon2x(bounds.west, z));
+    const x1 = Math.min(n - 1, lon2x(bounds.east, z));
+    const y0 = Math.max(0, lat2y(bounds.north, z));
+    const y1 = Math.min(n - 1, lat2y(bounds.south, z));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+  }
+  return urls;
+}
+
+// 見えている範囲で保存するタイルの一覧。枚数が上限を超えるなら、細かい拡大率から減らす
+export function areaPlan(template, bounds, zoom, basemap, off) {
+  const z0 = Math.max(basemap.minzoom ?? 0, Math.floor(zoom));
+  const zMax = Math.min(off.areaMaxZoom ?? 17, basemap.maxzoom ?? 18);
+  let zTo = Math.min(zMax, z0 + (off.areaExtraZoom ?? 2));
+  const zFrom = Math.max(basemap.minzoom ?? 0, z0 - 2); // 少し引いて見るときの分も
+  let urls = tilesForBounds(template, bounds, zFrom, zTo);
+  while (urls.length > (off.areaMaxTiles ?? 800) && zTo > z0) {
+    zTo--;
+    urls = tilesForBounds(template, bounds, zFrom, zTo);
+  }
+  return { urls, zFrom, zTo, tooMany: urls.length > (off.areaMaxTiles ?? 800) };
+}
+
+export function mountAppInfo({ el, config, toast, storage, store, getMap }) {
   const sec = document.createElement('section');
   sec.className = 'app-info';
   sec.innerHTML = `
     <h2>オフラインと端末への保存</h2>
     <p>一度開いたアプリのファイル、見た地図・標高、取得した天気などの予報は、この端末に保存されます。電波が無いところでは、その分で表示します（予報は取得した時刻を書きます）。お気に入りと設定も、この端末に保存しています。</p>
     <p class="app-info__usage">保存している数を調べています…</p>
+    <h3 class="app-info__sub">行き先の地図を先に保存する</h3>
+    <p>撮影に出る前に、行き先が画面に入るように地図を動かして押すと、その範囲の地図をこの端末に入れます（今の拡大率から2段階細かいところまで。表示中の背景地図。OpenStreetMap は利用方針のため保存できません）。山の影を見る地点は、山の稜線パネルを一度開くと標高も保存されます。</p>
     <div class="app-info__btns">
-      <button type="button" class="btn" data-clear="tile">地図・標高の保存を消す</button>
+      <button type="button" class="btn btn--primary" data-area-save>${icon('importFile', 16)}いま見えている範囲の地図を保存</button>
+    </div>
+    <p class="app-info__area" role="status" hidden></p>
+    <div class="app-info__btns">
+      <button type="button" class="btn" data-clear="tile">見た地図・標高の保存を消す</button>
+      <button type="button" class="btn" data-clear="area">保存した範囲の地図を消す</button>
       <button type="button" class="btn" data-clear="data">予報の保存を消す</button>
     </div>
     <div class="app-info__install" hidden>
@@ -117,7 +159,7 @@ export function mountAppInfo({ el, config, toast, storage }) {
       return;
     }
     const n = (v) => (v ?? 0).toLocaleString('ja-JP');
-    usageEl.textContent = `地図 ${n(u.tile)}枚・標高 ${n(u.dem)}枚・予報 ${n(u.data)}件・アプリのファイル ${n(u.app + u.lib)}個`;
+    usageEl.textContent = `見た地図 ${n(u.tile)}枚・保存した範囲の地図 ${n(u.area)}枚・標高 ${n(u.dem)}枚・予報 ${n(u.data)}件・アプリのファイル ${n(u.app + u.lib)}個`;
   };
   // 見えたときに数える（開くたびに数えると重いので、シートの下まで来たときだけ）
   let counted = 0;
@@ -129,13 +171,63 @@ export function mountAppInfo({ el, config, toast, storage }) {
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && count()).observe(sec);
   } else count();
-  sec.querySelector('.app-info__btns').addEventListener('click', (e) => {
+  const CLEARED = { tile: '見た地図・標高の保存を消しました', area: '保存した範囲の地図を消しました', data: '保存していた予報を消しました' };
+  sec.addEventListener('click', (e) => {
     const b = e.target.closest('[data-clear]');
     if (!b) return;
     clearStorage(b.dataset.clear).then((u) => {
       showUsage(u);
-      toast(b.dataset.clear === 'tile' ? '保存していた地図・標高を消しました' : '保存していた予報を消しました');
+      toast(CLEARED[b.dataset.clear]);
     });
+  });
+
+  // いま見えている範囲の地図を保存
+  const areaBtn = sec.querySelector('[data-area-save]');
+  const areaEl = sec.querySelector('.app-info__area');
+  areaBtn.addEventListener('click', async () => {
+    const map = getMap?.();
+    const bm = config.basemaps.find((b) => b.id === store.get().basemap);
+    areaEl.hidden = false;
+    if (!map || !bm) {
+      areaEl.textContent = '地図の準備ができてから押してください。';
+      return;
+    }
+    if (bm.offlineSave === false) {
+      areaEl.textContent = `${bm.label}は、利用方針のため端末に保存できません。右上のボタンで地理院の地図に切り替えてから押してください。`;
+      return;
+    }
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+      areaEl.textContent = 'このブラウザでは、地図を端末に保存できません（一度開き直すと使えることがあります）。';
+      return;
+    }
+    if (!navigator.onLine) {
+      areaEl.textContent = '電波のあるところで押してください。';
+      return;
+    }
+    const b = map.getBounds();
+    const plan = areaPlan(bm.tiles[0], { west: b.getWest(), east: b.getEast(), north: b.getNorth(), south: b.getSouth() }, map.getZoom(), bm, config.offline ?? {});
+    if (plan.tooMany) {
+      areaEl.textContent = `範囲が広すぎます（${plan.urls.length.toLocaleString('ja-JP')}枚）。地図を拡大してから押してください。`;
+      return;
+    }
+    areaBtn.disabled = true;
+    let done = 0;
+    let saved = 0;
+    let failed = 0;
+    const total = plan.urls.length;
+    for (let i = 0; i < total; i += 40) {
+      areaEl.textContent = `${bm.label}を保存しています…（${done} / ${total}枚）`;
+      const r = await ask({ type: 'saveTiles', urls: plan.urls.slice(i, i + 40) }, 60000);
+      done = Math.min(total, i + 40);
+      if (r) {
+        saved += r.saved + r.skipped;
+        failed += r.failed;
+      } else failed += Math.min(40, total - i);
+    }
+    areaBtn.disabled = false;
+    areaEl.textContent = `${bm.label}を ${saved.toLocaleString('ja-JP')}枚保存しました（拡大率 ${plan.zFrom}〜${plan.zTo}）。${failed ? `${failed}枚は取れませんでした。` : ''}電波が無いところでも、この範囲は表示できます。`;
+    counted = 0;
+    count();
   });
 
   // ホーム画面への追加の案内

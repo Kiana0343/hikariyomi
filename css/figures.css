@@ -2,7 +2,7 @@
    図の形は js/ui/compass.js・altitude-chart.js・moon-figure.js が作り、色はここで決めます。 */
 
 :root {
-  /* 光の区分の色（太陽の高度グラフの帯・凡例、光の色帯パネル、タイムスライダーの溝） */
+  /* 光の区分の色（太陽の高度グラフの帯・凡例、太陽と光パネル、タイムスライダーの溝） */
   --band-night: var(--c-ink);
   --band-astro: #2B3550;
   --band-nautical: #3E5276;

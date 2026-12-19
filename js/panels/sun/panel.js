@@ -1,6 +1,14 @@
-// 太陽パネル：日の出・南中・日の入り、薄明・ブルーアワー・ゴールデンアワー、
-// 1日の高度のグラフ、いまの方位角・高度とコンパス。地図には太陽の向きと1日の軌道を描きます。
-// 計算は ctx.calc.sun（js/calc/sun.js）、図は js/ui/ の部品、地図は ctx.overlays を使います。
+// 太陽と光パネル（0.18.0〜。それまでの「太陽」と「光の色帯」の2つのパネルを1つにしたもの）：
+//
+//   - いまの光：表示中の時刻の光の区分（ゴールデンアワーなど）、終わりまでの時間、次の区分、山・建物の影
+//   - 日の出・南中・日の入り、昼の長さ
+//   - 1日の光の色帯（山・建物の影の斜線）と、朝・夕の拡大の帯 … js/panels/sun/light-section.js
+//   - いまの太陽の方位角・高度とコンパス、1日の高度のグラフ
+//   - 区分と時刻の一覧（薄明・ブルーアワー・ゴールデンアワー。押すとその時刻へ）… light-section.js
+//   - 地図に太陽の向きと1日の軌道
+//
+// 計算は ctx.calc.sun（js/calc/sun.js）・ctx.calc.light（js/calc/light-phases.js）・ctx.calc.shade（山・建物の影）、
+// 図は js/ui/ の部品、地図は ctx.overlays を使います。
 
 import { icon } from '../../ui/icons.js';
 import { compassSvg } from '../../ui/compass.js';
@@ -8,6 +16,7 @@ import { altitudeChartSvg, chartMax } from '../../ui/altitude-chart.js';
 import { bodyOverlayItems, sunIconSvg } from '../../ui/sky-overlay.js';
 import { azimuthName, deg } from '../../ui/format.js';
 import { formatTime, formatDate, formatDuration } from '../../core/time.js';
+import { createLightSection } from './light-section.js';
 
 // グラフの背景の帯（太陽の高さで区切る）
 function bands(ph) {
@@ -21,25 +30,37 @@ function bands(ph) {
   ];
 }
 
-const range = (a, b, tz) => (a || b ? `${formatTime(a, tz)}–${formatTime(b, tz)}` : '—');
-
 export default {
   id: 'sun',
-  title: '太陽',
+  title: '太陽と光',
   icon: 'sun',
-  order: 20,
+  order: 15,
   css: true,
   requiresLocation: true,
   requiresCalc: true,
 
-  mount(el) {
+  mount(el, ctx) {
     el.innerHTML = `
+      <div class="lt-slot-now"></div>
       <div class="keys">
         <div class="key"><span class="key__label">${icon('sunrise', 18)}日の出</span><span class="key__time sun__rise"></span><span class="key__sub sun__rise-az"></span></div>
         <div class="key"><span class="key__label">${icon('sun', 18)}南中</span><span class="key__time sun__transit"></span><span class="key__sub sun__transit-alt"></span></div>
         <div class="key"><span class="key__label">${icon('sunset', 18)}日の入り</span><span class="key__time sun__set"></span><span class="key__sub sun__set-az"></span></div>
       </div>
       <p class="sun__daylen"></p>
+
+      <div class="lt-slot-band"></div>
+
+      <div class="now">
+        <div class="now__fig sun__compass"></div>
+        <div class="now__vals">
+          <p class="now__when sun__when"></p>
+          <dl>
+            <div><dt>方位角</dt><dd><b class="sun__az"></b><span class="sun__az-name"></span></dd></div>
+            <div><dt>高度</dt><dd><b class="sun__alt"></b></dd></div>
+          </dl>
+        </div>
+      </div>
 
       <figure class="fig">
         <div class="sun__chart"></div>
@@ -51,33 +72,12 @@ export default {
         </figcaption>
       </figure>
 
-      <div class="now">
-        <div class="now__fig sun__compass"></div>
-        <div class="now__vals">
-          <p class="now__when sun__when"></p>
-          <p class="now__phase sun__phase"></p>
-          <dl>
-            <div><dt>方位角</dt><dd><b class="sun__az"></b><span class="sun__az-name"></span></dd></div>
-            <div><dt>高度</dt><dd><b class="sun__alt"></b></dd></div>
-          </dl>
-        </div>
-      </div>
-
-      <table class="phases">
-        <caption>光の時間帯</caption>
-        <thead><tr><th scope="col"></th><th scope="col">朝</th><th scope="col">夕</th></tr></thead>
-        <tbody>
-          <tr><th scope="row"><i class="sw band-astro"></i>天文薄明</th><td class="sun__astro-dawn"></td><td class="sun__astro-dusk"></td></tr>
-          <tr><th scope="row"><i class="sw band-nautical"></i>航海薄明</th><td class="sun__naut-dawn"></td><td class="sun__naut-dusk"></td></tr>
-          <tr><th scope="row"><i class="sw band-civil"></i>市民薄明</th><td class="sun__civil-dawn"></td><td class="sun__civil-dusk"></td></tr>
-          <tr><th scope="row"><i class="sw band-blue"></i>ブルーアワー</th><td class="sun__blue-am"></td><td class="sun__blue-pm"></td></tr>
-          <tr><th scope="row"><i class="sw band-golden"></i>ゴールデンアワー</th><td class="sun__golden-am"></td><td class="sun__golden-pm"></td></tr>
-        </tbody>
-      </table>
-      <p class="note">薄明の時刻は、朝はその薄明が始まる時刻、夕は終わる時刻です。薄明は「天文→航海→市民」の順に明るくなり、市民薄明は日の出（夕は日の入り）までです。</p>
-      <p class="note">時刻は標高0mの平らな地平線で計算した暦の時刻です。山に隠れる分を入れた実際の時刻は「山の稜線と日の出入り」パネルにあります（建物は含みません）。</p>
+      <div class="lt-slot-list"></div>
+      <p class="note">日の出入りは標高0mの平らな地平線で計算した暦の時刻です。山や建物に隠れる分を入れた時刻は、色帯の下（山の影・建物の影を入れたとき）と「山の稜線と日の出入り」パネルにあります。</p>
       <p class="note map-key"><i class="map-key__line is-sun-now"></i>地図の金色の太い線は、表示中の時刻の太陽の向き（地平線の下では点線）。<i class="map-key__line is-sun-thin"></i>細い線は日の出・日の入りの向き、弧は1日の通り道です。弧は空を真上から見た図で、地点に近いほど太陽が高く、円のふちが地平線です。</p>`;
 
+    this.light = createLightSection();
+    this.light.mount(el, ctx);
     this.$ = (sel) => el.querySelector(sel);
     this.cache = { key: null, day: null, curve: null };
   },
@@ -131,20 +131,21 @@ export default {
 
     // いまの位置
     const pos = calc.sun.sunPosition(lat, lon, now, config);
-    set('.sun__when', `${formatDate(now, tz, { year: false })} ${formatTime(now, tz)} の位置`);
-    set('.sun__phase', calc.sun.lightPhaseAt(pos.altitudeGeometric, config).label);
-    $('.sun__phase').dataset.phase = calc.sun.lightPhaseAt(pos.altitudeGeometric, config).key;
+    set('.sun__when', `${formatDate(now, tz, { year: false })} ${formatTime(now, tz)} の太陽の位置`);
     set('.sun__az', deg(pos.azimuth));
     set('.sun__az-name', azimuthName(pos.azimuth));
     set('.sun__alt', deg(pos.altitude));
-    // 畳んだときの要点：日の出・日の入りと、いまの高さ
-    ctx.setSummary?.(
+    // 光の色帯・区分の一覧（いまの光の要点もここで決まる）
+    this.light.update(state, ctx);
+    // 畳んだときの要点：いまの光と、日の出・日の入り
+    const riseSet =
       day.polar === 'day'
         ? '一日中沈まない'
         : day.polar === 'night'
           ? '一日中昇らない'
-          : `出 ${day.rise ? formatTime(day.rise.time, tz) : 'なし'}・入り ${day.set ? formatTime(day.set.time, tz) : 'なし'}・高度 ${deg(pos.altitude, 0)}`,
-    );
+          : `出 ${day.rise ? formatTime(day.rise.time, tz) : 'なし'}・入り ${day.set ? formatTime(day.set.time, tz) : 'なし'}`;
+    const ls = this.light.summary;
+    ctx.setSummary?.(ls ? `${ls.text}・${riseSet}` : riseSet, ls?.opts);
     $('.sun__compass').innerHTML = compassSvg({
       arc: day.rise && day.set ? { from: day.rise.azimuth, to: day.set.azimuth, className: 'fig-sun' } : null,
       lines: [
@@ -171,19 +172,6 @@ export default {
         iconHtml: sunIconSvg(),
       }),
     });
-
-    // 薄明・ブルー・ゴールデン
-    const tw = day.twilight;
-    set('.sun__astro-dawn', formatTime(tw.astronomical.dawn, tz));
-    set('.sun__naut-dawn', formatTime(tw.nautical.dawn, tz));
-    set('.sun__civil-dawn', formatTime(tw.civil.dawn, tz));
-    set('.sun__civil-dusk', formatTime(tw.civil.dusk, tz));
-    set('.sun__blue-am', range(day.blue.morning.start, day.blue.morning.end, tz));
-    set('.sun__golden-am', range(day.golden.morning.start, day.golden.morning.end, tz));
-    set('.sun__golden-pm', range(day.golden.evening.start, day.golden.evening.end, tz));
-    set('.sun__blue-pm', range(day.blue.evening.start, day.blue.evening.end, tz));
-    set('.sun__naut-dusk', formatTime(tw.nautical.dusk, tz));
-    set('.sun__astro-dusk', formatTime(tw.astronomical.dusk, tz));
   },
 
   unmount(ctx) {

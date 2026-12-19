@@ -171,3 +171,64 @@
   cursor: pointer;
 }
 .wx-reload:disabled { opacity: 0.5; cursor: default; }
+
+/* ===== 撮影の注意の部分（0.18.0 までの「撮影の注意」パネル。./cautions-section.js）段階の色は css/figures.css の --lv-… ===== */
+
+.ct-slot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ct-title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.ct-title svg { color: var(--text-sub); }
+
+.ct-status { margin: 0 0 8px; font-size: 15px; color: var(--text-sub); }
+.ct-status.is-error { color: var(--c-red); }
+.ct-main[hidden], .ct-status[hidden] { display: none; }
+
+.ct-when { margin: 0 0 4px; font-size: 13px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+
+/* 表示中の時刻の2項目：左に段階の色の縦線 */
+.ct-now { margin: 0; padding: 0; list-style: none; }
+.ct-item {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+  padding: 8px 0 8px 10px;
+  border-left: 4px solid var(--lv-low);
+}
+.ct-item + .ct-item { margin-top: 6px; }
+.ct-item[data-level="mid"] { border-left-color: var(--lv-mid); }
+.ct-item[data-level="high"] { border-left-color: var(--lv-high); }
+.ct-item__icon { color: var(--text-sub); padding-top: 2px; }
+.ct-item__body p { margin: 0; }
+.ct-item__head { display: flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 700; }
+.ct-badge { font-size: 14px; color: var(--text-sub); }
+.ct-item[data-level="mid"] .ct-badge { color: var(--accent-text); }
+.ct-item[data-level="high"] .ct-badge { color: var(--c-red); }
+.ct-item__value { font-size: 13px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.ct-item__text { font-size: 13px; }
+
+
+/* 注意以上の時間帯（押すとその時刻へ） */
+.ct-runs { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.ct-runs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 0; }
+.ct-runs li > span { min-width: 6.5em; font-weight: 700; color: var(--text-sub); }
+.ct-runs em { font-style: normal; color: var(--text-sub); }
+.ct-runs button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ct-runs button[data-level="mid"] { border-color: var(--lv-mid); box-shadow: inset 4px 0 0 var(--lv-mid); }
+.ct-runs button[data-level="high"] { border-color: var(--lv-high); box-shadow: inset 4px 0 0 var(--lv-high); }
+
+.ct-tiplist { margin: 0; padding-left: 1.3em; font-size: 13px; line-height: 1.6; }
+.ct-tiplist li + li { margin-top: 2px; }
+
+.ct-foot { margin-top: 10px; }
+.ct-foot a { color: inherit; }
+.ct-notice { color: var(--text); }
