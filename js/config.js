@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.11.4',
+  version: '0.12.1',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -290,13 +290,65 @@ export const CONFIG = {
     yearStepMin: 30, // 1年の早見表の間隔（分）
     yearDay: 15, // 1年の早見表で使う日（毎月この日）
     stepButtons: [-5, -1, 1, 5], // 向きを少しずつ変えるボタン（度）
-    // 線路のとき（0.11.4〜）
+    // 線路のとき（0.12.1〜）
     rail: {
       // 上り・下りを決めていない線路は、この地点に近づく向きを「上り」とみなす（JR の多くは東京方面が上り）
       upToward: { lat: 35.6812, lon: 139.7671, name: '東京' },
       // 編成（斜め前から撮る構図）の向き：進行方向から立ち位置の側へ何度回した向きを撮る面とみなすか
       trainAngle: 45,
     },
+  },
+
+  // 海辺の潮位・波（通信 js/api/marine.js、計算 js/calc/marine.js、表示 js/panels/marine/）
+  //   Open-Meteo の Marine API（https://open-meteo.com/en/docs/marine-weather-api 、非商用は無料・キー不要）。
+  //   元のデータ：潮位・海面水温は Copernicus Marine Service（Météo-France の SMOC・約8km）、
+  //   波は Météo-France MFWAM・ECMWF WAM などを Open-Meteo が自動で選んだもの（best_match）
+  marine: {
+    url: 'https://marine-api.open-meteo.com/v1/marine',
+    hourly: [
+      'sea_level_height_msl', // 海面の高さ（m、平均海面が基準）。潮汐・気圧による変化などを含む
+      'wave_height', 'wave_direction', 'wave_period', // 波（有義波高 m・来る向き・周期 秒）
+      'wind_wave_height', 'swell_wave_height', 'swell_wave_direction', 'swell_wave_period', // 風浪とうねり
+      'sea_surface_temperature', // 海面水温（℃）
+    ],
+    // いちばん近い「海の格子点」の値をそのまま使う（陸の格子には海の値が無いため）。
+    // 格子点の位置は画面に出し、地点から maxGridKm より遠ければ「海から離れた地点」として値を出さない
+    cellSelection: 'sea',
+    maxGridKm: 12,
+    pastDays: 1,
+    forecastDays: 8, // Marine API で選べる最大の日数
+    cacheMin: 60,
+    timeoutSec: 15,
+    // 満潮・干潮の見つけ方：前後の山・谷との差がこれ（m）より小さい揺れは数えない
+    minTideSwingM: 0.03,
+    // 波の高さの呼び方：WMO の海面状態の区分（風浪階級。有義波高 m の上限の小さい順）。tone は図の色の濃さ（0〜3）
+    waveLevels: [
+      { max: 0.1, label: 'さざ波', tone: 0 },
+      { max: 0.5, label: 'なめらか', tone: 0 },
+      { max: 1.25, label: 'やや波がある', tone: 1 },
+      { max: 2.5, label: 'かなり波がある', tone: 2 },
+      { max: 4, label: '波がやや高い', tone: 3 },
+      { max: 6, label: '波がかなり高い', tone: 3 },
+      { max: 9, label: '相当荒れている', tone: 3 },
+      { max: 14, label: '非常に荒れている', tone: 3 },
+      { max: Infinity, label: '異常な状態', tone: 3 },
+    ],
+    waveChartMinM: 1.5, // 波の棒グラフの縦軸の最大（m）の下限。これより高い波があればそれに合わせる
+    // 潮名（旧暦の日付 → 呼び方）。公式に決まった区切りはないため、潮見表で広く使われる区分を使う
+    tideNames: {
+      大潮: [1, 2, 3, 14, 15, 16, 17, 30],
+      中潮: [4, 5, 6, 12, 13, 18, 19, 20, 21, 27, 28, 29],
+      小潮: [7, 8, 9, 22, 23, 24],
+      長潮: [10, 25],
+      若潮: [11, 26],
+    },
+    outlookDays: 8, // この先の一覧の日数
+    notice: '海の数値モデル（Copernicus Marine ほか）の計算値を、いちばん近い海の格子点のまま表示しています。海岸の近くや湾の奥では精度が落ち、潮位表や実際の海とずれることがあります。航海・釣り・磯遊びなどの安全の判断には使わず、気象庁の潮位表・波浪の情報と警報・注意報を確認してください。',
+    officialLinks: [
+      { label: '気象庁の潮位表', url: 'https://www.data.jma.go.jp/kaiyou/db/tide/suisan/' },
+      { label: '気象庁の沿岸波浪の実況・予想', url: 'https://www.data.jma.go.jp/waveinf/tile/jp/index_guid.html' },
+      { label: '気象庁の警報・注意報', url: 'https://www.jma.go.jp/bosai/warning/' },
+    ],
   },
 
   // 撮影の注意の目安（計算 js/calc/cautions.js、表示 js/panels/cautions/）
@@ -444,6 +496,12 @@ export const CONFIG = {
       name: `Contains modified Copernicus Atmosphere Monitoring Service Information ${new Date().getFullYear()}`,
       by: '大気質（PM2.5・エアロゾル・黄砂）。Open-Meteo 経由。欧州委員会と ECMWF は、この情報の利用について責任を負いません',
       url: 'https://atmosphere.copernicus.eu/',
+    },
+    {
+      // Copernicus Marine の利用条件の文言（派生した表示に付ける形）。DOI は元の製品
+      name: 'Generated using E.U. Copernicus Marine Service Information',
+      by: '潮位・波・海面水温（Météo-France の全球海洋モデル）。Open-Meteo 経由。doi.org/10.48670/moi-00016 ・ doi.org/10.48670/moi-00017',
+      url: 'https://marine.copernicus.eu/',
     },
   ],
 
