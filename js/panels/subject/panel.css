@@ -1,9 +1,23 @@
 /* 被写体の向きと光パネルの見た目（光の種類の色は css/figures.css の --as-…） */
 
-/* 面・線の切り替え、線のときの撮る側 */
-.sj-mode, .sj-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.sj-sides[hidden] { display: none; }
-.sj-mode button, .sj-sides button {
+/* 面・線の切り替え、線のときの立ち位置・進行方向 */
+.sj-mode, .sj-sides, .sj-heads { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.sj-heads { grid-template-columns: 1fr 1fr 1fr; }
+.sj-rail[hidden], .sj-railnote[hidden], .sj-more[hidden] { display: none; }
+.sj-rail__label { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--text-sub); }
+.sj-upline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: -2px 0 8px; }
+.sj-upline small { font-size: 11px; color: var(--text-sub); }
+.sj-swap {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sj-mode button, .sj-sides button, .sj-heads button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -19,13 +33,14 @@
   line-height: 1.25;
   cursor: pointer;
 }
-.sj-mode button small, .sj-sides button small { font-size: 11px; color: var(--text-sub); }
-.sj-mode button[aria-pressed="true"], .sj-sides button[aria-pressed="true"] {
+.sj-mode button small, .sj-sides button small, .sj-heads button small { font-size: 11px; color: var(--text-sub); }
+.sj-mode button[aria-pressed="true"], .sj-sides button[aria-pressed="true"], .sj-heads button[aria-pressed="true"] {
   border-color: var(--c-ink);
   box-shadow: inset 0 0 0 1px var(--c-ink);
 }
 [data-tone="dark"] .sj-mode button[aria-pressed="true"],
-[data-tone="dark"] .sj-sides button[aria-pressed="true"] { border-color: var(--c-amber); box-shadow: inset 0 0 0 1px var(--c-amber); }
+[data-tone="dark"] .sj-sides button[aria-pressed="true"],
+[data-tone="dark"] .sj-heads button[aria-pressed="true"] { border-color: var(--c-amber); box-shadow: inset 0 0 0 1px var(--c-amber); }
 
 /* コンパスの図と操作 */
 .sj-dialrow { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -113,6 +128,23 @@
 .sj-runs button { display: flex; width: 100%; }
 .sj-runs button small { margin-left: auto; font-size: 11px; color: var(--text-sub); }
 .sj-runs__none { font-size: 13px; color: var(--text-sub); }
+
+/* 畳んである、ほかの面の時間帯 */
+.sj-more { margin-top: 6px; }
+.sj-more > summary { min-height: 40px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-sub); cursor: pointer; list-style: none; }
+.sj-more > summary::-webkit-details-marker { display: none; }
+/* 開け閉めの印（右向きの三角。開くと下向き） */
+.sj-more > summary::before {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 0.15s;
+}
+.sj-more[open] > summary::before { transform: rotate(90deg); }
 
 /* 朝・夕のゴールデンアワーの光 */
 .sj-golden { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }

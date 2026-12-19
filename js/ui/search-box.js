@@ -147,10 +147,12 @@ export function createSearchBox({ el, store, config, api, toast }) {
     return `いまの地点から${azimuthName(azimuth)}へ ${d}`;
   }
 
-  // お気に入りに覚えている被写体の向き：「正面 南」「線 北東〜南西」
+  // お気に入りに覚えている被写体の向き：「正面 南」「線 北東〜南西・南東側から」
   function subjectText(s) {
     if (!s || !Number.isFinite(s.az)) return '';
-    return s.mode === 'line' ? `線 ${azimuthName(s.az)}〜${azimuthName((s.az + 180) % 360)}` : `正面 ${azimuthName(s.az)}`;
+    if (s.mode !== 'line') return `正面 ${azimuthName(s.az)}`;
+    const side = Number.isFinite(s.side) ? `・${azimuthName(s.side)}側から` : '';
+    return `線 ${azimuthName(s.az)}〜${azimuthName((s.az + 180) % 360)}${side}`;
   }
 
   // ===== お気に入りの一覧 =====

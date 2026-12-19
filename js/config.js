@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.12.0',
+  version: '0.12.1',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -290,6 +290,13 @@ export const CONFIG = {
     yearStepMin: 30, // 1年の早見表の間隔（分）
     yearDay: 15, // 1年の早見表で使う日（毎月この日）
     stepButtons: [-5, -1, 1, 5], // 向きを少しずつ変えるボタン（度）
+    // 線路のとき（0.12.1〜）
+    rail: {
+      // 上り・下りを決めていない線路は、この地点に近づく向きを「上り」とみなす（JR の多くは東京方面が上り）
+      upToward: { lat: 35.6812, lon: 139.7671, name: '東京' },
+      // 編成（斜め前から撮る構図）の向き：進行方向から立ち位置の側へ何度回した向きを撮る面とみなすか
+      trainAngle: 45,
+    },
   },
 
   // 海辺の潮位・波（通信 js/api/marine.js、計算 js/calc/marine.js、表示 js/panels/marine/）
@@ -389,7 +396,7 @@ export const CONFIG = {
   // URL で共有するときの項目名（js/core/url-state.js）
   //   例：?lat=35.36060&lon=138.72740&t=2027-01-01T06:30&map=photo&name=富士山
   //   t は日本時間（timeZone）。「今」を見ているときは付けない
-  //   subject は被写体の向き：面なら dir=200（正面の向き）、線なら dir=L45（線の向き）
+  //   subject は被写体の向き：面なら dir=200（正面の向き）、線なら dir=L45s135h45u45（線の向き・立ち位置・進行方向・上り。js/core/subject.js）
   urlParams: { lat: 'lat', lon: 'lon', time: 't', basemap: 'map', name: 'name', zoom: 'z', subject: 'dir' },
   urlCoordDigits: 5, // URL に入れる緯度・経度の小数点以下の桁（5桁 ≒ 1m）
 

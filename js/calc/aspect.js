@@ -11,7 +11,8 @@
 //   差 0°（太陽が正面の向きにある）→ 順光、90° → サイド光、180° → 逆光。
 //   太陽が高いとき（config.aspect.top.minAlt 以上）は「真上から」とします。
 //
-//   facesOf(subject)                               … 被写体の設定 → 撮る面の一覧（面は1つ、線は両側の2つ）
+//   facesOf(subject, config)                       … 被写体の設定 → 撮る面の一覧（先頭が主に使う面）
+//   upHeading(subject, lat, lon, config)           … 線のとき、上りの向き（決めていなければ東京に近づく向き）
 //   lightOn(faceAz, sunAz, sunAlt, config)         … その瞬間の光の種類・左右・正面に当たる強さ
 //   daySamples(lat, lon, date, config) → aspectDay(day, faces, config)
 //                                                  … 1日の光の向きの移り変わり（時間帯の一覧つき）
@@ -19,11 +20,23 @@
 //                                                  … 1年の早見表（毎月 yearDay 日 × 時刻）
 //   太陽の位置（daySamples・yearSamples）は向きに関係しないので、パネルは地点・日付が変わったときだけ計算し直します
 //
-// subject（被写体の設定）の形は js/core/subject.js。線（線路・海岸線など）は、線の両側から撮る場合を両方出します
+// subject（被写体の設定）の形は js/core/subject.js。
+//
+// 線（線路など）で列車の進行方向を決めたときは、次の3つの面で光を見ます（0.12.1〜）：
+//
+//            進行方向 head
+//                 ↑
+//     ┃ ┃   ■ 前面（顔）… 向きは head
+//     ┃ ┃   ■
+//     ┃ ┃   ■ 側面    … 向きは立ち位置 side
+//     ┃ ┃                    ▲ カメラ（列車が来る先の、立ち位置の側）
+//                         編成 … 前面と側面を斜めに入れる構図。向きは head と side の間
+//                                （head から config.aspect.rail.trainAngle° だけ side に寄せた向き）
 
 import { sunPosition } from './sun.js';
+import { inverse } from './geo.js';
 import { dayRange, zonedDate } from '../core/time.js';
-import { norm360, isSubject, normalizeSubject } from '../core/subject.js';
+import { norm360, isSubject, normalizeSubject, defaultSide } from '../core/subject.js';
 
 const RAD = Math.PI / 180;
 const MIN = 60000;
@@ -35,20 +48,42 @@ export const norm180 = (a) => {
   return x > 180 ? x - 360 : x;
 };
 
-// 撮る面の一覧：[{ az（その面が向いている方位＝カメラを置く側）, key }]
-export function facesOf(subject) {
+// 撮る面の一覧：[{ az（その面が向いている方位＝カメラを置く側）, key }]。先頭が主に使う面
+//   面                    … [face]
+//   線（進行方向なし）     … [side（立ち位置の側）, opposite（反対側。比べる用）]
+//   線（進行方向あり）     … [train（編成＝斜め前から）, front（前面）, side（側面）]
+export function facesOf(subject, config) {
   if (!isSubject(subject)) return [];
-  if (subject.mode === 'line') {
-    // 線の両側。東寄り（または南寄り）の側を先に
-    const a = norm360(subject.az + 90);
-    const b = norm360(subject.az - 90);
-    const first = a > 0 && a <= 180 ? a : b;
+  if (subject.mode !== 'line') return [{ az: norm360(subject.az), key: 'face' }];
+  const side = Number.isFinite(subject.side) ? norm360(subject.side) : defaultSide(subject.az);
+  if (!Number.isFinite(subject.head)) {
     return [
-      { az: first, key: 'side1' },
-      { az: norm360(first + 180), key: 'side2' },
+      { az: side, key: 'side' },
+      { az: norm360(side + 180), key: 'opposite' },
     ];
   }
-  return [{ az: norm360(subject.az), key: 'face' }];
+  const head = norm360(subject.head);
+  const angle = config?.aspect?.rail?.trainAngle ?? 45;
+  // head から side へ（side は head の ±90°）angle° 回した向き
+  const turn = norm180(side - head) >= 0 ? angle : -angle;
+  return [
+    { az: norm360(head + turn), key: 'train' },
+    { az: head, key: 'front' },
+    { az: side, key: 'side' },
+  ];
+}
+
+// 線のとき、上りの向き（線の向き az か az + 180° のどちらか）。
+// 決めていなければ、地点から config.aspect.rail.upToward（東京）へ近づく向きを上りとみなす
+export function upHeading(subject, lat, lon, config) {
+  if (!isSubject(subject) || subject.mode !== 'line') return null;
+  const s = normalizeSubject(subject);
+  if (s.up != null) return s.up;
+  const to = config.aspect.rail.upToward;
+  const { azimuth, distanceM } = inverse(lat, lon, to.lat, to.lon);
+  if (!(distanceM > 1)) return s.az;
+  const d = Math.abs(norm180(azimuth - s.az));
+  return d <= 90 ? s.az : s.az + 180;
 }
 
 // 光の種類。太陽が出ていなければ null

@@ -6,8 +6,9 @@
 //       - 正面の向きから見た 順光・斜光・サイド光・半逆光・逆光 の扇形
 //       - その日の太陽の通り道（空を真上から見た図：中心ほど高い）と、表示中の時刻の太陽
 //     を描きます。被写体パネルでは、この図を指でなぞると向きが決まります。
-//       subject … { mode, az }（js/core/subject.js）。null なら扇形と被写体を描かない
-//       face    … 扇形とカメラを描く面 { az }（線のときは、選んでいる側）
+//       subject … { mode, az, side?, head? }（js/core/subject.js）。null なら扇形と被写体を描かない。
+//                 線で head（列車の進行方向）があれば、線路の上に列車を描く
+//       face    … 扇形とカメラを描く面 { az }（線のときは主に使う面：立ち位置の側、列車なら編成の向き）
 //       kinds   … config.aspect.kinds
 //       path    … [{ azimuth, altitude, label? }]（太陽の通り道。label を付けた点に数字）
 //       now     … { azimuth, altitude }（表示中の時刻の太陽）
@@ -92,8 +93,14 @@ export function aspectDialSvg({ subject = null, face = null, kinds = [], path = 
       const ties = [];
       for (let d = -R + 6; d <= R - 6; d += 9) ties.push(`<line class="as-tie" x1="${C - 7}" y1="${C + d}" x2="${C + 7}" y2="${C + d}"/>`);
       out.push(`<g transform="rotate(${L} ${C} ${C})">${ties.join('')}<line class="as-rail" x1="${C - 4}" y1="${C - R}" x2="${C - 4}" y2="${C + R}"/><line class="as-rail" x1="${C + 4}" y1="${C - R}" x2="${C + 4}" y2="${C + R}"/></g>`);
-      const [ox, oy] = pt(F + 180, R * 0.5);
-      out.push(cameraSvg(ox, oy, F + 180, 'is-other'));
+      if (Number.isFinite(subject.head)) {
+        // 列車：進行方向 head に先頭を向けて、線路の上に置く（中心が先頭の少し後ろ）
+        out.push(`<g transform="rotate(${f(subject.head)} ${C} ${C})"><path class="as-train" d="M${C - 6} ${C + 30}V${C - 4}L${C - 3} ${C - 10}H${C + 3}L${C + 6} ${C - 4}V${C + 30}Z"/><line class="as-train-front" x1="${C - 4.5}" y1="${C - 6}" x2="${C + 4.5}" y2="${C - 6}"/></g>`);
+      } else {
+        // 反対側から撮るときのカメラ（薄く）
+        const [ox, oy] = pt(F + 180, R * 0.5);
+        out.push(cameraSvg(ox, oy, F + 180, 'is-other'));
+      }
     } else {
       // 建物：正面（F の側）を太い線で
       out.push(`<g transform="rotate(${F} ${C} ${C})"><rect class="as-building" x="${C - 15}" y="${C - 4}" width="30" height="16" rx="1.5"/><line class="as-facade" x1="${C - 15}" y1="${C - 4}" x2="${C + 15}" y2="${C - 4}"/></g>`);
