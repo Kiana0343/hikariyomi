@@ -1,0 +1,141 @@
+/* 海辺（潮位・波）パネルの見た目（図の色は css/figures.css の --mr-…） */
+
+.mr-status { margin: 0 0 8px; font-size: 15px; color: var(--text-sub); }
+.mr-status.is-error { color: var(--c-red); }
+.mr-main[hidden], .mr-status[hidden], .mr-explain[hidden] { display: none; }
+
+.mr-when { margin: 0 0 4px; font-size: 13px; color: var(--text-sub); }
+
+/* 潮位 */
+.mr-tide__head { display: flex; align-items: center; gap: 10px; min-height: 40px; flex-wrap: wrap; }
+.mr-tide__head > svg { color: var(--mr-line); flex: none; }
+.mr-tide__title { display: flex; flex-direction: column; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.mr-tide__title small { font-size: 12px; font-weight: 400; color: var(--text-sub); }
+.mr-tide__value { font-family: var(--font-num); font-size: 20px; font-variant-numeric: tabular-nums; }
+.mr-trend { margin-left: auto; font-size: 14px; font-weight: 700; }
+.mr-trend[data-kind="rising"] { color: var(--mr-line); }
+.mr-trend[data-kind="falling"] { color: var(--mr-low); }
+.mr-tide__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 10px; font-size: 13px; }
+.mr-tidename { display: inline-flex; align-items: center; gap: 6px; }
+.mr-tidename small { color: var(--text-sub); font-size: 12px; }
+.mr-next { font-variant-numeric: tabular-nums; }
+
+/* 潮名の札：大潮ほど濃く */
+.mr-badge {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--mr-line);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--mr-line);
+  white-space: nowrap;
+}
+.mr-badge[data-name="大潮"] { background: var(--mr-line); color: var(--surface); }
+.mr-badge[data-name="中潮"] { background: var(--mr-sea); border-color: transparent; color: var(--c-ink); }
+.mr-badge[data-name="長潮"], .mr-badge[data-name="若潮"] { border-style: dashed; }
+[data-tone="dark"] .mr-badge[data-name="中潮"] { color: #fff; }
+
+/* 波 */
+.mr-wave { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mr-wave__text { min-width: 0; }
+.mr-wave__text p { margin: 0; font-size: 13px; line-height: 1.55; }
+.mr-wave__main { font-size: 14px !important; }
+.mr-wave__main b { font-family: var(--font-num); font-size: 20px; font-variant-numeric: tabular-nums; }
+.mr-wave__level { font-weight: 700; }
+.mr-wave[data-tone="3"] .mr-wave__level { color: var(--mr-wave-3); }
+.mr-wave__detail, .mr-wave__parts { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+
+.panel--marine [data-jump] { cursor: pointer; }
+
+/* 凡例の印 */
+.mr-sw-mark { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+.mr-sw-mark.is-high { border-bottom: 7px solid var(--mr-high); }
+.mr-sw-mark.is-low { border-top: 7px solid var(--mr-low); }
+.mr-sw-msl { display: inline-block; width: 16px; border-top: 1.5px dashed var(--text-sub); }
+.sw.mr-sw-wave { background: linear-gradient(90deg, var(--mr-wave-0), var(--mr-wave-2)); }
+.sw.mr-sw-wave3 { background: var(--mr-wave-3); }
+
+/* その日の満潮・干潮（押すとその時刻へ） */
+.mr-extremes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; }
+.mr-extremes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mr-extremes button[data-kind="high"] svg { color: var(--mr-high); }
+.mr-extremes button[data-kind="low"] svg { color: var(--mr-low); }
+.mr-extremes b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.mr-extremes small { color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.mr-range { align-self: center; font-size: 12px; color: var(--text-sub); }
+
+/* この先の一覧 */
+.mr-outlook-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overscroll-behavior-x: contain;
+}
+.mr-outlook { border-collapse: separate; border-spacing: 0; font-size: 12px; white-space: nowrap; }
+.mr-outlook th, .mr-outlook td { min-width: 58px; padding: 3px; text-align: center; vertical-align: top; }
+.mr-outlook thead th { background: var(--surface-2); font-family: var(--font-num); font-weight: 700; font-size: 13px; line-height: 1.3; border-bottom: 1px solid var(--line); }
+.mr-outlook thead th small { display: block; font-family: var(--font); font-weight: 400; font-size: 10px; color: var(--text-sub); }
+.mr-outlook tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 52px;
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--text-sub);
+  vertical-align: middle;
+}
+.mr-outlook thead th:first-child { position: sticky; left: 0; z-index: 1; }
+.mr-outlook tbody th small { display: block; font-weight: 400; font-size: 9px; }
+.mr-outlook tbody tr + tr > * { border-top: 1px solid var(--line); }
+.mr-outlook td { color: var(--text-sub); }
+.mr-outlook td button {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  margin: 1px 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mr-outlook td button[data-kind="high"] { box-shadow: inset 3px 0 0 var(--mr-high); }
+.mr-outlook td button[data-kind="low"] { box-shadow: inset 3px 0 0 var(--mr-low); }
+.mr-owave { display: inline-block; min-width: 38px; padding: 2px 4px; border-radius: var(--radius-sm); font-family: var(--font-num); font-weight: 700; color: var(--c-ink); }
+.mr-owave[data-tone="0"] { background: var(--mr-wave-0); }
+.mr-owave[data-tone="1"] { background: var(--mr-wave-1); }
+.mr-owave[data-tone="2"] { background: var(--mr-wave-2); color: #fff; }
+.mr-owave[data-tone="3"] { background: var(--mr-wave-3); color: #fff; }
+[data-tone="dark"] .mr-owave { color: #fff; }
+.mr-outlook .is-sel { box-shadow: inset 1px 0 0 var(--c-red), inset -1px 0 0 var(--c-red); }
+.mr-outlook thead .is-sel { color: var(--c-red); box-shadow: inset 1px 0 0 var(--c-red), inset -1px 0 0 var(--c-red), inset 0 2px 0 var(--c-red); }
+
+.mr-foot { margin-top: 10px; }
+.mr-foot a { color: inherit; }
+.mr-notice { color: var(--text); }

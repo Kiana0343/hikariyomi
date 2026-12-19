@@ -454,3 +454,49 @@
 .as-year .as-y-none { fill: transparent; }
 .as-year .as-y-cell { cursor: pointer; }
 .as-year .as-y-now { fill: var(--c-red); }
+
+/* ===== 海辺の図（js/ui/marine-figure.js） =====
+   潮位の曲線は海の青、波の高さの棒は tone 0〜3（さざ波・なめらか → 波がやや高い以上）で濃くする */
+:root {
+  --mr-sea: #8FB3CC;
+  --mr-line: #2F6A8F;
+  --mr-wave-0: #C9DCE8;
+  --mr-wave-1: #8FB3CC;
+  --mr-wave-2: #4F86AB;
+  --mr-wave-3: #C0473A;
+  --mr-high: #2F6A8F;
+  --mr-low: #B07614;
+}
+:root[data-tone="dark"] {
+  --mr-sea: #2D4A63;
+  --mr-line: #8DBBD9;
+  --mr-wave-0: #2C3E52;
+  --mr-wave-1: #3F6585;
+  --mr-wave-2: #6C9CC0;
+  --mr-wave-3: #D0604F;
+  --mr-high: #8DBBD9;
+  --mr-low: #F0B24E;
+}
+.mr-bg { fill: var(--surface-2); }
+.mr-sea { fill: var(--mr-sea); opacity: 0.45; }
+.mr-line { fill: none; stroke: var(--mr-line); stroke-width: 2.2; stroke-linejoin: round; }
+.mr-msl { stroke: var(--text-sub); stroke-width: 0.8; stroke-dasharray: 4 3; }
+.mr-tick { fill: var(--text-sub); font-size: 9px; font-family: var(--font-num); }
+.mr-mark--high { fill: var(--mr-high); }
+.mr-mark--low { fill: var(--mr-low); }
+.mr-ext { fill: var(--text); font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface-2); stroke-width: 2.5px; }
+.mr-empty { fill: var(--text-sub); font-size: 11px; }
+.mr-wave--0 { fill: var(--mr-wave-0); }
+.mr-wave--1 { fill: var(--mr-wave-1); }
+.mr-wave--2 { fill: var(--mr-wave-2); }
+.mr-wave--3 { fill: var(--mr-wave-3); }
+.mr-arrow path { stroke: var(--mr-line); stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.mr-arrow .mr-arrow__head, .mr-dir .mr-arrow__head { fill: var(--mr-line); stroke: none; }
+/* 波の来る向きのコンパス */
+.mr-dial-svg { display: block; flex: none; font-family: var(--font); }
+.mr-dial { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.2; }
+.mr-dial-tick { stroke: var(--text-sub); stroke-width: 1; }
+.mr-dial-n { fill: var(--c-red); font-size: 9px; font-weight: 700; }
+.mr-dir path { stroke: var(--mr-line); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.mr-dir--swell path { stroke-width: 1.6; stroke-dasharray: 3 2.5; opacity: 0.75; }
+.mr-dir--swell .mr-arrow__head { opacity: 0.75; }
