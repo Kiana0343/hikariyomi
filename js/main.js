@@ -82,6 +82,7 @@ const store = createStore({
   // 建物と影パネルが読み込んだ建物 { key（地点の目印）, model, covered }。ほかのパネルが建物の影に使う（js/calc/shade.js）。保存はしない
   //   covered が false なら、その地点は PLATEAU の対応地域の外（model は null）
   buildings: null,
+  mapTilt: saved.settings.mapTilt === true, // 地図を傾けて立体で見るか（右上のボタン。0.18.2〜。端末に覚える）
   online: navigator.onLine !== false, // 電波があるか（js/ui/offline.js。0.17.0〜）
   savedData: false, // 天気などを、オフラインのため保存した分で出しているか（js/api/http.js が知らせる）
 });
@@ -101,7 +102,8 @@ store.subscribe((state, prev) => {
     state.darkMap !== prev.darkMap ||
     state.subject !== prev.subject ||
     state.target !== prev.target ||
-    state.panelsOpen !== prev.panelsOpen
+    state.panelsOpen !== prev.panelsOpen ||
+    state.mapTilt !== prev.mapTilt
   ) {
     storage.save({
       settings: {
@@ -112,6 +114,7 @@ store.subscribe((state, prev) => {
         subject: state.subject,
         target: state.target,
         panelsOpen: state.panelsOpen,
+        mapTilt: state.mapTilt,
       },
     });
   }
@@ -137,15 +140,10 @@ const timeControl = createTimeControl({ el: document.getElementById('time-contro
 const overlays = createOverlays({ config: CONFIG }); // 地図の準備ができる前に描いた分は、準備ができてから出る
 const api = createApi(CONFIG); // データ取得（天気・地名検索など）
 let mapRef = null; // 地図の準備ができたら入る（共有 URL にズームを入れるため）
-// 地図の見え方をパネルから変える窓口（建物と影パネルの「立体で見る」）。地図の準備ができる前に頼まれた分は、準備ができてから
-let mapSetPitch = null;
-let pendingPitch = null;
+// 地図の見え方をパネルから変える窓口。傾き（真上から／立体）は store の mapTilt で決まる（0.18.2〜。右上のボタンと同じ）
 const view = {
-  setPitch: (deg) => {
-    if (mapSetPitch) mapSetPitch(deg);
-    else pendingPitch = deg;
-  },
-  pitch: () => mapRef?.getPitch() ?? pendingPitch ?? 0,
+  setPitch: (deg) => store.set({ mapTilt: Number(deg) > 0 }),
+  pitch: () => mapRef?.getPitch() ?? 0,
 };
 // 共有用の URL を作る道具（地点パネルの「共有」ボタンが使う）
 //   name を渡すと、その名前を URL に入れる（お気に入りの名前など）
@@ -202,10 +200,8 @@ createMapView({
     viewTimer = setTimeout(() => storage.save({ settings: { ...storage.load().settings, mapView: v } }), 800);
   },
 })
-  .then(({ map, ml, setPitch }) => {
+  .then(({ map, ml }) => {
     mapRef = map;
-    mapSetPitch = setPitch;
-    if (pendingPitch != null) setPitch(pendingPitch);
     overlays.setAppearance(store.get().mapAppearance);
     overlays.attach(map, ml);
   })

@@ -2,7 +2,7 @@
 // パネルの書き方の見本でもあります（決まりごとは js/core/panel-registry.js の説明を参照）。
 //
 // お気に入りは store.favorites に入れます（端末への保存は js/main.js がまとめて行う）。
-// 登録するとメモと「名前・メモを直す」ボタンが出ます。直すのはお気に入りの管理画面（ctx.favorites.manage、js/ui/favorites-manager.js）。
+// 登録するとメモと「名前・メモを直す」ボタンが出ます。その下の「お気に入りの一覧と管理」（0.18.2〜）はいつでも出ます。直すのはお気に入りの管理画面（ctx.favorites.manage、js/ui/favorites-manager.js）。
 
 import { icon } from '../../ui/icons.js';
 import { findFavorite, newFavorite } from '../../core/storage.js';
@@ -46,10 +46,10 @@ export default {
         <button class="btn btn--stack loc__share" type="button">${icon('share', 20)}<span>共有</span></button>
         <button class="btn btn--stack loc__copy" type="button">${icon('copy', 20)}<span>座標をコピー</span></button>
       </div>
+      <button class="loc__manage" type="button">${icon('star', 16)}<span>お気に入りの一覧と管理</span><span class="loc__manage-count"></span>${icon('chevron', 16)}</button>
       <div class="loc__fav" hidden>
         <p class="loc__memo" hidden></p>
         <button class="btn loc__edit" type="button">${icon('edit', 18)}名前・メモを直す</button>
-        <p class="note">名前とメモ、並べ替え、削除は「お気に入りの管理」でまとめて行います（検索欄のお気に入りの「管理」と同じ画面です）。</p>
       </div>`;
 
     const $ = (s) => el.querySelector(s);
@@ -67,6 +67,8 @@ export default {
       fav: $('.loc__fav'),
       memo: $('.loc__memo'),
       edit: $('.loc__edit'),
+      manage: $('.loc__manage'),
+      manageCount: $('.loc__manage-count'),
     };
     this.removed = null; // 直前に外したお気に入り（もう一度押すとメモごと戻す）
 
@@ -118,6 +120,9 @@ export default {
       if (fav) ctx.favorites?.manage(fav.id);
     });
 
+    // お気に入りの一覧と管理（0.18.2〜。検索欄の「管理」と同じ画面。名前・メモ・並べ替え・削除・書き出し・読み込み）
+    this.el.manage.addEventListener('click', () => ctx.favorites?.manage());
+
     // 共有：iPhone では共有メニュー（LINE・メッセージなど）、使えないブラウザでは URL をコピー
     this.el.share.addEventListener('click', async () => {
       const state = ctx.store.get();
@@ -162,6 +167,7 @@ export default {
     this.el.fav.hidden = !fav;
     this.el.memo.textContent = fav?.memo ?? '';
     this.el.memo.hidden = !fav?.memo;
+    this.el.manageCount.textContent = state.favorites.length ? `${state.favorites.length}件` : '';
 
     // 畳んだときの要点：名前（無ければ緯度・経度）
     ctx.setSummary?.(name || `${formatLat(lat)}　${formatLon(lon)}`, { figure: fav ? icon('starFilled', 14) : '' });

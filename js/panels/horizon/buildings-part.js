@@ -4,7 +4,7 @@
 //   - 表示中の時刻：ピンの地点が建物の影か、日が当たっているか
 //   - 影の長さの図：高さ 10m の建物の影が、どちらへ何 m 伸びるか（太陽の高さの角度つき）
 //   - 1日の日差し：建物の影の時間帯は、山の部分（./ridge-part.js）の帯に山の影と合わせて描く（0.18.1〜）
-//   - 地図：建物（「立体で見る」で地図を傾けると立体に）と、表示中の時刻の影（このパネルを開いているときだけ）
+//   - 地図：建物（地図の右上のボタンで傾けると立体に。0.18.2〜）と、表示中の時刻の影（このパネルを開いているときだけ）
 //   - ほかのパネルへ（0.16.1〜）：読み込んだ建物を store の buildings に入れる。太陽と光・被写体パネル、山の部分の帯が、
 //     建物の影の時間帯を山の影と同じように重ねる（js/calc/shade.js）
 //
@@ -36,11 +36,7 @@ export default {
       <div class="bd-main" hidden>
         <p class="bd-where"><span class="bd-area"></span><span class="bd-meta"></span></p>
         <p class="bd-now"></p>
-        <div class="bd-tools" role="group" aria-label="地図の見え方">
-          <button type="button" class="btn bd-view" data-view="top" aria-pressed="true">${icon('topView', 18)}真上から</button>
-          <button type="button" class="btn bd-view" data-view="tilt" aria-pressed="false">${icon('tilt', 18)}立体で見る</button>
-        </div>
-        <p class="note bd-tiltnote" hidden>2本の指で上下になぞると、傾きを変えられます（地図は北が上のまま）。</p>
+        <p class="note bd-tiltnote">地図の右上の <span class="bd-tilticon">${icon('tilt', 16)}</span> ボタンで、建物を立体で見られます（もう一度押すと真上から。地図は北が上のまま）。</p>
 
         <h3 class="sub">影の長さ（表示中の時刻）</h3>
         <figure class="fig bd-fig"></figure>
@@ -56,7 +52,6 @@ export default {
 
     this.$ = (sel) => el.querySelector(sel);
     this.ctx = ctx;
-    this.tilt = false;
     this.progress = null;
     this.cache = { data: null, model: null, roofs: null, shadeKey: null, tris: null, lightKey: null, light: null };
     const rerender = () => this.render(ctx.store.get(), ctx);
@@ -77,22 +72,11 @@ export default {
       onChange: rerender,
     });
 
-    el.querySelector('.bd-tools').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-view]');
-      if (!b) return;
-      this.tilt = b.dataset.view === 'tilt';
-      ctx.view?.setPitch(this.tilt ? config.buildings.pitchDeg : 0);
-      this.render(ctx.store.get(), ctx);
-    });
   },
 
   onOpenChange(open, ctx) {
     if (!open) {
       ctx.overlays.clear('buildings');
-      if (this.tilt) {
-        this.tilt = false;
-        ctx.view?.setPitch(0);
-      }
     }
   },
 
@@ -219,11 +203,6 @@ export default {
       dirLabel: vec ? azimuthName(sun.azimuth + 180) : '',
     });
 
-    // 地図の見え方のボタン
-    for (const b of $('.bd-tools').querySelectorAll('[data-view]')) {
-      b.setAttribute('aria-pressed', String((b.dataset.view === 'tilt') === this.tilt));
-    }
-    $('.bd-tiltnote').hidden = !this.tilt;
 
     // 4. 1日の日差しの帯は、山の部分（./ridge-part.js）に山の影と合わせて描く（0.18.1〜）
     const dayKey = `${key}|${formatDate(state.datetime, tz)}`;

@@ -63,3 +63,27 @@
 .loc__memo { margin: 0 0 8px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .loc__memo[hidden] { display: none; }
 .loc__fav .note { margin: 6px 0 0; }
+
+/* お気に入りの一覧と管理（0.18.2〜）：1行のボタン */
+.loc__manage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.loc__manage > svg:first-child { color: var(--accent); }
+.loc__manage > span:first-of-type { flex: 1; }
+.loc__manage-count { font-size: 13px; font-weight: 400; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.loc__manage > svg:last-child { color: var(--text-sub); transform: rotate(-90deg); }

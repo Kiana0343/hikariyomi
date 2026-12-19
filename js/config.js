@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.18.1',
+  version: '0.18.2',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -304,7 +304,6 @@ export const CONFIG = {
     shadowPx: 2048, // 影の絵の大きさ（px）。1400m 四方なら 1px ≒ 0.7m
     sampleMin: 2, // 地点が建物の影かどうかを調べる間隔（分）。境目は1秒の細かさまで詰める
     // 地図の色は mapOverlay.styles の building（立体）・building-shadow（影）
-    pitchDeg: 55, // 「立体で見る」で地図を傾ける角度
     // データの選び方：LOD1（箱の形。軽い）→ LOD2（屋根の形まで）。同じ LOD ならテクスチャなし（軽い）を先に
     lodOrder: [1, 2, 3],
     notice: 'PLATEAU の3D都市モデル（建物の形と高さ）から計算しています。地面は平らとして影を落としています（坂や段差、木・看板・電柱・データの年度より後に建った建物は入っていません）。建物の高さは航空測量の値で、屋根の形は LOD1 では平らな箱として扱います。',
@@ -577,6 +576,7 @@ export const CONFIG = {
     },
   ],
   defaultBasemap: 'pale',
+  mapTiltDeg: 55, // 右上のボタンで「立体で見る」にしたときに地図を傾ける角度（0.18.2〜。それまでは buildings.pitchDeg）
 
   // シートに並ぶパネルの畳む・開く（js/core/panel-registry.js）
   //   defaultOpen … 初めて使うとき（一度も見出しを押していないパネル）に開いておくパネルの id。
