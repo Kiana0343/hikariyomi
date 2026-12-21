@@ -1,5 +1,6 @@
-// 天気パネル：1時間ごとの天気（Open-Meteo、気象庁モデル優先）。
+// 天気パネル：気象庁の天気予報（日ごと）と、1時間ごとの天気（Open-Meteo、気象庁モデル優先）。
 //
+//   - 気象庁の予報（0.20.0〜。./jma-section.js）：地点の予報区の、今日から7日先までの天気・降水確率・気温
 //   - 表示中の時刻の天気：天気のアイコンと呼び名、気温、降水、雲量、視程、風（向きの矢印）、湿度、露点
 //   - 雲の層：空を横から見た図で、高層・中層・低層の雲の量を描く
 //   - 1日の雲と降水：横＝時刻、縦＝層の図。上の細い帯は光の色帯（ゴールデンアワーに雲があるかが分かる）
@@ -17,6 +18,7 @@ import { PHASE_STYLE } from '../../ui/light-band.js';
 import { azimuthName, escapeHtml } from '../../ui/format.js';
 import { dayRange, formatTime, formatDate, formatShortDateTime, zonedParts, zonedDate } from '../../core/time.js';
 import { createCautionsSection, CAUTIONS_MORE } from './cautions-section.js';
+import { createJmaSection } from './jma-section.js';
 import { moreHtml, bullets, shortNotice } from '../../ui/more.js';
 
 const MIN = 60000;
@@ -57,7 +59,7 @@ function gridText(grid) {
 
 export default {
   id: 'weather',
-  title: '天気（モデル計算値・1時間ごと）',
+  title: '天気（気象庁の予報・モデル計算値）',
   icon: 'weather',
   order: 17,
   css: true,
@@ -66,6 +68,8 @@ export default {
 
   mount(el, ctx) {
     el.innerHTML = `
+      <section class="jf-slot" aria-label="気象庁の予報"></section>
+      <h3 class="sub wx-model-title">モデルの計算値（1時間ごと）</h3>
       <p class="wx-status" role="status" hidden></p>
       <div class="wx-main" hidden>
         <div class="wx-now">
@@ -140,6 +144,9 @@ export default {
     this.wxSummary = null;
     this.cautions = createCautionsSection({ onSummary: () => this.composeSummary(ctx) });
     this.cautions.mount(this.$('.ct-slot'), ctx);
+    // 気象庁の予報（日ごと）。モデルの計算値とは別に読み込む（どちらかが失敗しても、もう一方は出す）
+    this.jma = createJmaSection();
+    this.jma.mount(this.$('.jf-slot'), ctx);
 
     // 1日の図を押す → その時刻へ
     this.$('.wx-day').addEventListener('click', (e) => {
@@ -202,7 +209,10 @@ export default {
   },
 
   update(state, ctx) {
-    if (state.location) this.cautions.update(state, ctx);
+    if (state.location) {
+      this.cautions.update(state, ctx);
+      this.jma.update(state, ctx);
+    }
     const key = this.locKey(state.location, ctx.config);
     const maxAge = ctx.config.weather.cacheMin * MIN;
     // オフラインで保存した予報（data.saved。0.17.0〜）は、1分たったら取り直しを試す

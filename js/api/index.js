@@ -20,6 +20,8 @@
 //     … 地点の市区町村に PLATEAU の建物データがあるか（国土地理院の逆ジオコーダー＋PLATEAU データカタログ。js/api/plateau.js）
 //   ctx.api.buildings.load({ lat, lon }, dataset, { onProgress })
 //     … 地点のまわりの建物（3D Tiles の b3dm）を読み、建物ごとの三角形にする（js/api/plateau.js・b3dm.js）
+//   ctx.api.jma.forecast({ lat, lon }, { force })
+//     … 気象庁の天気予報（府県天気予報＋週間天気予報。地点の予報区の日ごとの天気・降水確率・気温。js/api/jma.js。0.20.0〜）
 //   ctx.api.geocode.search('富士山')
 //     … 地名検索（国土地理院。js/api/geocode.js）。[{ name, lat, lon, kind }]
 //
@@ -31,6 +33,7 @@ import { fetchAirQuality } from './air.js';
 import { fetchMarine } from './marine.js';
 import { searchPlaces } from './geocode.js';
 import { findBuildingData, fetchBuildings } from './plateau.js';
+import { fetchJmaForecast } from './jma.js';
 
 export function createApi(config) {
   return {
@@ -52,6 +55,9 @@ export function createApi(config) {
     },
     geocode: {
       search: (query) => searchPlaces(query, config),
+    },
+    jma: {
+      forecast: (location, opts) => fetchJmaForecast(location, config, opts),
     },
     buildings: {
       find: (location) => findBuildingData(location, config),

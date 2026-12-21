@@ -9,7 +9,7 @@
 // 2. 版を固定した外のライブラリ（jsDelivr の MapLibre・Astronomy Engine・Draco）… 0.17.0〜
 //    中身が変わらないので、一度取れたら保存した分を使います（LIB）。
 //
-// 3. 天気・大気質・海況（Open-Meteo）… 0.17.0〜
+// 3. 天気・大気質・海況（Open-Meteo）… 0.17.0〜。気象庁の予報と、地点の市区町村（国土地理院の逆ジオコーダー）も同じ扱い（0.20.0〜）
 //    いつもは通信して最新を使い、取れた返事を保存します（DATA）。通信できないときは最後に保存した返事を出し、
 //    「いつ保存したか」を x-hy-saved-at（ミリ秒）と、Content-Type の hy-saved-at として付けます（js/api/http.js が読んで、画面の取得時刻にする）。
 //
@@ -53,6 +53,8 @@ function kindOf(url) {
   if (url.origin === self.location.origin) return 'app';
   if (url.hostname === 'cdn.jsdelivr.net' && /@\d/.test(url.pathname)) return 'lib'; // 版を固定したものだけ
   if (/(^|\.)open-meteo\.com$/.test(url.hostname)) return 'data';
+  if (url.hostname === 'www.jma.go.jp' && url.pathname.startsWith('/bosai/')) return 'data'; // 気象庁の予報・区域表（0.20.0〜）
+  if (url.hostname === 'mreversegeocoder.gsi.go.jp') return 'data'; // 地点の市区町村（気象庁の予報区を探すのに使う）
   if (url.hostname === 'cyberjapandata.gsi.go.jp') return /\/xyz\/dem/.test(url.pathname) ? 'dem' : 'tile';
   return null; // ほかはブラウザに任せる
 }
