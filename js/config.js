@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   appName: 'ヒカリヨミ',
-  version: '0.19.0',
+  version: '0.20.0',
 
   // 外部ライブラリ（jsDelivr からバージョンを固定して読み込む）
   cdn: {
@@ -130,7 +130,7 @@ export const CONFIG = {
     cellSelection: 'nearest', // いちばん近い格子を使う（既定の 'land' は標高の近い陸の格子を探す）
     // 画面に出す注意書きと、気象庁の公式の予報・警報へのリンク
     notice: '数値予報モデル（気象庁ほか）の計算値をそのまま表示しています。大きな誤差を含むことがあります。気象庁が発表する天気予報ではありません。お出かけの判断や防災には、気象庁の天気予報・警報をご確認ください。',
-    shortNotice: 'モデルの計算値です。気象庁の天気予報ではありません。', // 見える場所に残す1行（全文の notice は「くわしく」の中。0.18.3〜）
+    shortNotice: '「気象庁の予報」の欄のほかは、モデルの計算値です（気象庁の天気予報ではありません）。', // 見える場所に残す1行（全文の notice は「くわしく」の中。0.18.3〜）
     officialLinks: [
       { label: '気象庁の天気予報', url: 'https://www.jma.go.jp/bosai/forecast/' },
       { label: '気象庁の警報・注意報', url: 'https://www.jma.go.jp/bosai/warning/' },
@@ -399,6 +399,19 @@ export const CONFIG = {
     },
   },
 
+  // 気象庁の天気予報（通信 js/api/jma.js、表示は天気パネルの上。0.20.0〜）
+  //   気象庁ホームページの中で使われているデータ（公式に案内された API ではなく、予告なく変わることがある）。
+  //   利用は気象庁ホームページの利用規約（公共データ利用規約 第1.0版に準拠）に従い、
+  //   アイコンと並べ方を変えているので「気象庁「天気予報」（URL）を加工して作成」と書く。発表時刻も出す
+  jma: {
+    areaUrl: 'https://www.jma.go.jp/bosai/common/const/area.json', // 区域表（市区町村 → 予報区 → 気象台）
+    forecastUrl: 'https://www.jma.go.jp/bosai/forecast/data/forecast/{office}.json',
+    pageUrl: 'https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code={office}',
+    termsUrl: 'https://www.jma.go.jp/jma/kishou/info/coment.html',
+    cacheMin: 30, // 予報は1日3回（5時・11時・17時）の発表なので30分ごとに見直す
+    areaCacheMin: 24 * 60,
+  },
+
   // 海辺の潮位・波（通信 js/api/marine.js、計算 js/calc/marine.js、表示 js/panels/marine/）
   //   Open-Meteo の Marine API（https://open-meteo.com/en/docs/marine-weather-api 、非商用は無料・キー不要）。
   //   元のデータ：潮位・海面水温は Copernicus Marine Service（Météo-France の SMOC・約8km）、
@@ -638,7 +651,8 @@ export const CONFIG = {
     { name: 'Draco 1.5.7', by: 'Apache License 2.0（圧縮された建物データを開くときだけ読み込む）', url: 'https://github.com/google/draco/blob/1.5.7/LICENSE' },
     { name: 'Astronomy Engine 2.1.19', by: 'MIT License（太陽・月の計算）', url: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
     { name: '地名検索', by: '国土地理院（地理院地図の地名検索）', url: 'https://maps.gsi.go.jp/' },
-    { name: '逆ジオコーダー', by: '国土地理院（建物と影：地点の市区町村を調べる）', url: 'https://maps.gsi.go.jp/' },
+    { name: '逆ジオコーダー', by: '国土地理院（地点の市区町村を調べる：建物と影・気象庁の予報区）', url: 'https://maps.gsi.go.jp/' },
+    { name: '天気予報（府県天気予報・週間天気予報）', by: '気象庁「天気予報」を加工して作成（天気パネルの「気象庁の予報」）', url: 'https://www.jma.go.jp/bosai/forecast/', license: { label: '気象庁ホームページの利用規約', url: 'https://www.jma.go.jp/jma/kishou/info/coment.html' } },
     { name: '標高タイル（地点の標高・山の稜線・2点の断面）', by: '国土地理院', url: 'https://maps.gsi.go.jp/development/ichiran.html#dem' },
     {
       name: '3D都市モデル（Project PLATEAU）',
