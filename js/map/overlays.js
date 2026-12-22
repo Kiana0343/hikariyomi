@@ -379,6 +379,11 @@ export function createOverlays({ config }) {
     c2d.fillStyle = style.color ?? '#000';
     const k = size / (2 * reach);
     const t = item.triangles;
+    // 三角形を CHUNK 個ずつ1本の道にして塗る（0.20.1〜）。全部を1本の道にすると、建物の多い街では
+    // 塗りの計算がとても重くなり、画面が止まっていた。色は不透明で、半透明はレイヤーの側で付けるので、
+    // 何回かに分けて塗っても重なったところが濃くなることはない
+    const CHUNK = 256;
+    let n = 0;
     c2d.beginPath();
     for (let i = 0; i + 5 < t.length; i += 6) {
       const ax = (t[i] + reach) * k;
@@ -396,8 +401,13 @@ export function createOverlays({ config }) {
       c2d.lineTo(bx, by);
       c2d.lineTo(cx, cy);
       c2d.closePath();
+      if (++n === CHUNK) {
+        c2d.fill('nonzero');
+        c2d.beginPath();
+        n = 0;
+      }
     }
-    c2d.fill('nonzero');
+    if (n) c2d.fill('nonzero');
     src.setCoordinates([corner(-reach, reach), corner(reach, reach), corner(reach, -reach), corner(-reach, -reach)]);
     // canvas の中身を地図に送り直す（MapLibre の canvas の絵は、play → pause のときに読み直される）
     src.play?.();

@@ -84,7 +84,8 @@ export function shadowVector(sun, config) {
 }
 
 // 建物の三角形を、太陽の向きに地面へ投げる。面積がほとんど無いもの（真横から見た壁など）は省く
-export function shadowTriangles(model, vec) {
+//   reach を渡すと、絵の四角（±reach m）に全くかからない三角形も省く（0.20.1〜。朝夕は影が遠くまで伸び、数が増えるため）
+export function shadowTriangles(model, vec, reach = model.reachM ?? Infinity) {
   if (!vec) return new Float32Array(0);
   let n = 0;
   for (const it of model.items) n += it.tris.length / 9;
@@ -101,6 +102,12 @@ export function shadowTriangles(model, vec) {
       const cy = t[i + 7] + vec.y * t[i + 8];
       const area2 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       if (Math.abs(area2) < 0.02) continue;
+      if (
+        (ax > reach && bx > reach && cx > reach) ||
+        (ax < -reach && bx < -reach && cx < -reach) ||
+        (ay > reach && by > reach && cy > reach) ||
+        (ay < -reach && by < -reach && cy < -reach)
+      ) continue;
       out[k++] = ax;
       out[k++] = ay;
       out[k++] = bx;
@@ -130,6 +137,27 @@ function underRoof(it, x, y) {
   return false;
 }
 
+// 線分 (ax, ay)→(bx, by) が四角 [x0, y0, x1, y1] にかかるか（Liang–Barsky）
+function segmentHitsBox(ax, ay, bx, by, x0, y0, x1, y1) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const clip = (p, q) => {
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return clip(-dx, ax - x0) && clip(dx, x1 - ax) && clip(-dy, ay - y0) && clip(dy, y1 - ay);
+}
+
 export function shadeAt(model, x, y, vec) {
   let inside = null;
   for (const it of model.items) {
@@ -147,6 +175,8 @@ export function shadeAt(model, x, y, vec) {
     const ex = vec.x * it.top;
     const ey = vec.y * it.top;
     if (x < x0 + Math.min(0, ex) || x > x1 + Math.max(0, ex) || y < y0 + Math.min(0, ey) || y > y1 + Math.max(0, ey)) continue;
+    // 点から太陽の方へ「屋上の高さ × 伸び」だけ進む線分が、建物の四角にかからなければ影は届かない（0.20.1〜。朝夕の速さ）
+    if (!segmentHitsBox(x, y, x - ex, y - ey, x0, y0, x1, y1)) continue;
     const t = it.tris;
     for (let i = 0; i < t.length; i += 9) {
       if (
